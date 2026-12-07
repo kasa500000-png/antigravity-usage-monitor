@@ -112,6 +112,9 @@ class UsageNotificationModule(reactContext: ReactApplicationContext) :
       val model = a0?.optString("activeModel", "Gemini") ?: "Gemini"
       val sourceLabel = a0?.optString("sourceLabel", "CLI 공식 쿼터") ?: "CLI 공식 쿼터"
 
+      collapsed.setViewVisibility(R.id.collapsed_single_container, View.VISIBLE)
+      collapsed.setViewVisibility(R.id.collapsed_multi_container, View.GONE)
+
       collapsed.setTextViewText(R.id.collapsed_left_label, "5시간 남음")
       collapsed.setTextViewText(R.id.collapsed_left_pct, "${fhPct}%")
       collapsed.setTextColor(R.id.collapsed_left_pct, resolveAccentColor(fhPct))
@@ -165,31 +168,45 @@ class UsageNotificationModule(reactContext: ReactApplicationContext) :
       val a0 = agents.optJSONObject(0) ?: JSONObject()
       val a1 = agents.optJSONObject(1) ?: JSONObject()
 
-      val leftLabel = a0.optString("primaryLabel", a0.optString("shortName", "AGY"))
-      val leftPct = a0.optInt("primaryRemaining", 100).coerceIn(0, 100)
-      val rightLabel = a1.optString("primaryLabel", a1.optString("shortName", "Codex"))
-      val rightPct = a1.optInt("primaryRemaining", 100).coerceIn(0, 100)
+      collapsed.setViewVisibility(R.id.collapsed_single_container, View.GONE)
+      collapsed.setViewVisibility(R.id.collapsed_multi_container, View.VISIBLE)
 
-      collapsed.setTextViewText(R.id.collapsed_left_label, leftLabel)
-      collapsed.setTextViewText(R.id.collapsed_left_pct, "${leftPct}%")
-      collapsed.setTextColor(R.id.collapsed_left_pct, resolveAccentColor(leftPct))
-      applyProgressBar(
-        collapsed,
-        R.id.collapsed_bar_left_ok,
-        R.id.collapsed_bar_left_warn,
-        R.id.collapsed_bar_left_crit,
-        leftPct
+      bindAgentCollapsedColumn(
+        views = collapsed,
+        agent = a0,
+        titleId = R.id.collapsed_a1_title,
+        fiveHourColId = R.id.collapsed_a1_5h_col,
+        fiveHourLabelId = R.id.collapsed_a1_5h_label,
+        fiveHourPctId = R.id.collapsed_a1_5h_pct,
+        fiveHourOkId = R.id.collapsed_bar_a1_5h_ok,
+        fiveHourWarnId = R.id.collapsed_bar_a1_5h_warn,
+        fiveHourCritId = R.id.collapsed_bar_a1_5h_crit,
+        subGapId = R.id.collapsed_a1_sub_gap,
+        weeklyColId = R.id.collapsed_a1_weekly_col,
+        weeklyLabelId = R.id.collapsed_a1_weekly_label,
+        weeklyPctId = R.id.collapsed_a1_weekly_pct,
+        weeklyOkId = R.id.collapsed_bar_a1_weekly_ok,
+        weeklyWarnId = R.id.collapsed_bar_a1_weekly_warn,
+        weeklyCritId = R.id.collapsed_bar_a1_weekly_crit
       )
 
-      collapsed.setTextViewText(R.id.collapsed_right_label, rightLabel)
-      collapsed.setTextViewText(R.id.collapsed_right_pct, "${rightPct}%")
-      collapsed.setTextColor(R.id.collapsed_right_pct, resolveAccentColor(rightPct))
-      applyProgressBar(
-        collapsed,
-        R.id.collapsed_bar_right_ok,
-        R.id.collapsed_bar_right_warn,
-        R.id.collapsed_bar_right_crit,
-        rightPct
+      bindAgentCollapsedColumn(
+        views = collapsed,
+        agent = a1,
+        titleId = R.id.collapsed_a2_title,
+        fiveHourColId = R.id.collapsed_a2_5h_col,
+        fiveHourLabelId = R.id.collapsed_a2_5h_label,
+        fiveHourPctId = R.id.collapsed_a2_5h_pct,
+        fiveHourOkId = R.id.collapsed_bar_a2_5h_ok,
+        fiveHourWarnId = R.id.collapsed_bar_a2_5h_warn,
+        fiveHourCritId = R.id.collapsed_bar_a2_5h_crit,
+        subGapId = R.id.collapsed_a2_sub_gap,
+        weeklyColId = R.id.collapsed_a2_weekly_col,
+        weeklyLabelId = R.id.collapsed_a2_weekly_label,
+        weeklyPctId = R.id.collapsed_a2_weekly_pct,
+        weeklyOkId = R.id.collapsed_bar_a2_weekly_ok,
+        weeklyWarnId = R.id.collapsed_bar_a2_weekly_warn,
+        weeklyCritId = R.id.collapsed_bar_a2_weekly_crit
       )
 
       expanded.setViewVisibility(R.id.expanded_agent1_header, View.VISIBLE)
@@ -289,6 +306,75 @@ class UsageNotificationModule(reactContext: ReactApplicationContext) :
       .addAction(0, "끄기", stopPending)
 
     nm.notify(NOTIFICATION_ID, builder.build())
+  }
+
+  private fun bindAgentCollapsedColumn(
+    views: RemoteViews,
+    agent: JSONObject,
+    titleId: Int,
+    fiveHourColId: Int,
+    fiveHourLabelId: Int,
+    fiveHourPctId: Int,
+    fiveHourOkId: Int,
+    fiveHourWarnId: Int,
+    fiveHourCritId: Int,
+    subGapId: Int,
+    weeklyColId: Int,
+    weeklyLabelId: Int,
+    weeklyPctId: Int,
+    weeklyOkId: Int,
+    weeklyWarnId: Int,
+    weeklyCritId: Int
+  ) {
+    val shortName = agent.optString("shortName", agent.optString("name", "Agent"))
+    val tierLabel = agent.optString("planTierLabel", "PRO")
+    views.setTextViewText(titleId, "$shortName · $tierLabel")
+
+    val hasFiveHour = agent.optBoolean("hasFiveHourQuota", false) && !agent.isNull("fiveHourRemaining")
+    val hasWeekly = agent.optBoolean("hasWeeklyQuota", false) && !agent.isNull("weeklyRemaining")
+
+    if (hasFiveHour && hasWeekly) {
+      val fhPct = agent.optInt("fiveHourRemaining", 100).coerceIn(0, 100)
+      val wkPct = agent.optInt("weeklyRemaining", 100).coerceIn(0, 100)
+
+      views.setViewVisibility(fiveHourColId, View.VISIBLE)
+      views.setViewVisibility(subGapId, View.VISIBLE)
+      views.setViewVisibility(weeklyColId, View.VISIBLE)
+
+      views.setTextViewText(fiveHourLabelId, "5h")
+      views.setTextViewText(fiveHourPctId, "${fhPct}%")
+      views.setTextColor(fiveHourPctId, resolveAccentColor(fhPct))
+      applyProgressBar(views, fiveHourOkId, fiveHourWarnId, fiveHourCritId, fhPct)
+
+      views.setTextViewText(weeklyLabelId, "주")
+      views.setTextViewText(weeklyPctId, "${wkPct}%")
+      views.setTextColor(weeklyPctId, resolveAccentColor(wkPct))
+      applyProgressBar(views, weeklyOkId, weeklyWarnId, weeklyCritId, wkPct)
+    } else if (hasFiveHour) {
+      val fhPct = agent.optInt("fiveHourRemaining", 100).coerceIn(0, 100)
+      views.setViewVisibility(fiveHourColId, View.VISIBLE)
+      views.setViewVisibility(subGapId, View.GONE)
+      views.setViewVisibility(weeklyColId, View.GONE)
+
+      views.setTextViewText(fiveHourLabelId, "5시간 남음")
+      views.setTextViewText(fiveHourPctId, "${fhPct}%")
+      views.setTextColor(fiveHourPctId, resolveAccentColor(fhPct))
+      applyProgressBar(views, fiveHourOkId, fiveHourWarnId, fiveHourCritId, fhPct)
+    } else {
+      val wkPct = if (hasWeekly) {
+        agent.optInt("weeklyRemaining", 100).coerceIn(0, 100)
+      } else {
+        agent.optInt("primaryRemaining", 100).coerceIn(0, 100)
+      }
+      views.setViewVisibility(fiveHourColId, View.GONE)
+      views.setViewVisibility(subGapId, View.GONE)
+      views.setViewVisibility(weeklyColId, View.VISIBLE)
+
+      views.setTextViewText(weeklyLabelId, "주간 남음")
+      views.setTextViewText(weeklyPctId, "${wkPct}%")
+      views.setTextColor(weeklyPctId, resolveAccentColor(wkPct))
+      applyProgressBar(views, weeklyOkId, weeklyWarnId, weeklyCritId, wkPct)
+    }
   }
 
   private fun bindAgentExpandedSection(

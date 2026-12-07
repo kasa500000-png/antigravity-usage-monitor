@@ -2,145 +2,519 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="horizontal"
-    android:paddingTop="2dp"
-    android:paddingBottom="2dp">
+    android:orientation="vertical">
 
+    <!-- Single-Agent Collapsed Row -->
     <LinearLayout
-        android:layout_width="0dp"
+        android:id="@+id/collapsed_single_container"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:orientation="vertical"
-        android:layout_marginEnd="8dp">
+        android:baselineAligned="false"
+        android:orientation="horizontal"
+        android:paddingTop="2dp"
+        android:paddingBottom="2dp">
 
         <LinearLayout
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:layout_marginEnd="8dp">
 
-            <TextView
-                android:id="@+id/collapsed_left_label"
-                android:layout_width="0dp"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="5시간 남음"
-                android:textColor="@color/notif_text_secondary"
-                android:textSize="11sp"
-                android:ellipsize="end"
-                android:maxLines="1" />
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
 
-            <TextView
-                android:id="@+id/collapsed_left_pct"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:text="--%"
-                android:textColor="@color/notif_text_primary"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:maxLines="1" />
+                <TextView
+                    android:id="@+id/collapsed_left_label"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="5시간 남음"
+                    android:textColor="@color/notif_text_secondary"
+                    android:textSize="11sp"
+                    android:ellipsize="end"
+                    android:maxLines="1" />
+
+                <TextView
+                    android:id="@+id/collapsed_left_pct"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:text="--%"
+                    android:textColor="@color/notif_text_primary"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:maxLines="1" />
+            </LinearLayout>
+
+            <ProgressBar
+                android:id="@+id/collapsed_bar_left_ok"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="6dp"
+                android:layout_marginTop="3dp"
+                android:max="100"
+                android:progress="0"
+                android:progressDrawable="@drawable/usage_bar_ok" />
+
+            <ProgressBar
+                android:id="@+id/collapsed_bar_left_warn"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="6dp"
+                android:layout_marginTop="3dp"
+                android:max="100"
+                android:progress="0"
+                android:progressDrawable="@drawable/usage_bar_warning"
+                android:visibility="gone" />
+
+            <ProgressBar
+                android:id="@+id/collapsed_bar_left_crit"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="6dp"
+                android:layout_marginTop="3dp"
+                android:max="100"
+                android:progress="0"
+                android:progressDrawable="@drawable/usage_bar_critical"
+                android:visibility="gone" />
         </LinearLayout>
 
-        <ProgressBar
-            android:id="@+id/collapsed_bar_left_ok"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent"
-            android:layout_height="6dp"
-            android:layout_marginTop="3dp"
-            android:max="100"
-            android:progress="0"
-            android:progressDrawable="@drawable/usage_bar_ok" />
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:layout_marginStart="8dp">
 
-        <ProgressBar
-            android:id="@+id/collapsed_bar_left_warn"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent"
-            android:layout_height="6dp"
-            android:layout_marginTop="3dp"
-            android:max="100"
-            android:progress="0"
-            android:progressDrawable="@drawable/usage_bar_warning"
-            android:visibility="gone" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
 
-        <ProgressBar
-            android:id="@+id/collapsed_bar_left_crit"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent"
-            android:layout_height="6dp"
-            android:layout_marginTop="3dp"
-            android:max="100"
-            android:progress="0"
-            android:progressDrawable="@drawable/usage_bar_critical"
-            android:visibility="gone" />
+                <TextView
+                    android:id="@+id/collapsed_right_label"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="주간 남음"
+                    android:textColor="@color/notif_text_secondary"
+                    android:textSize="11sp"
+                    android:ellipsize="end"
+                    android:maxLines="1" />
+
+                <TextView
+                    android:id="@+id/collapsed_right_pct"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:text="--%"
+                    android:textColor="@color/notif_text_primary"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:maxLines="1" />
+            </LinearLayout>
+
+            <ProgressBar
+                android:id="@+id/collapsed_bar_right_ok"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="6dp"
+                android:layout_marginTop="3dp"
+                android:max="100"
+                android:progress="0"
+                android:progressDrawable="@drawable/usage_bar_ok" />
+
+            <ProgressBar
+                android:id="@+id/collapsed_bar_right_warn"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="6dp"
+                android:layout_marginTop="3dp"
+                android:max="100"
+                android:progress="0"
+                android:progressDrawable="@drawable/usage_bar_warning"
+                android:visibility="gone" />
+
+            <ProgressBar
+                android:id="@+id/collapsed_bar_right_crit"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="6dp"
+                android:layout_marginTop="3dp"
+                android:max="100"
+                android:progress="0"
+                android:progressDrawable="@drawable/usage_bar_critical"
+                android:visibility="gone" />
+        </LinearLayout>
     </LinearLayout>
 
+    <!-- Multi-Agent Collapsed Row (per-agent split 5h / weekly bars) -->
     <LinearLayout
-        android:layout_width="0dp"
+        android:id="@+id/collapsed_multi_container"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:orientation="vertical"
-        android:layout_marginStart="8dp">
+        android:baselineAligned="false"
+        android:orientation="horizontal"
+        android:paddingTop="1dp"
+        android:paddingBottom="1dp"
+        android:visibility="gone">
 
+        <!-- Agent 1 Column -->
         <LinearLayout
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
+            android:layout_weight="1"
+            android:layout_marginEnd="6dp"
+            android:orientation="vertical">
 
             <TextView
-                android:id="@+id/collapsed_right_label"
-                android:layout_width="0dp"
+                android:id="@+id/collapsed_a1_title"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="주간 남음"
-                android:textColor="@color/notif_text_secondary"
-                android:textSize="11sp"
+                android:text="AGY · PRO"
+                android:textColor="@color/notif_text_primary"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
                 android:ellipsize="end"
                 android:maxLines="1" />
 
-            <TextView
-                android:id="@+id/collapsed_right_pct"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:text="--%"
-                android:textColor="@color/notif_text_primary"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:maxLines="1" />
+                android:layout_marginTop="2dp"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:id="@+id/collapsed_a1_5h_col"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+
+                        <TextView
+                            android:id="@+id/collapsed_a1_5h_label"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="5h"
+                            android:textColor="@color/notif_text_secondary"
+                            android:textSize="9.5sp"
+                            android:ellipsize="end"
+                            android:maxLines="1" />
+
+                        <TextView
+                            android:id="@+id/collapsed_a1_5h_pct"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="2dp"
+                            android:text="--%"
+                            android:textColor="@color/notif_text_primary"
+                            android:textSize="10sp"
+                            android:textStyle="bold"
+                            android:maxLines="1" />
+                    </LinearLayout>
+
+                    <ProgressBar
+                        android:id="@+id/collapsed_bar_a1_5h_ok"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="5dp"
+                        android:layout_marginTop="2dp"
+                        android:max="100"
+                        android:progress="0"
+                        android:progressDrawable="@drawable/usage_bar_ok" />
+
+                    <ProgressBar
+                        android:id="@+id/collapsed_bar_a1_5h_warn"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="5dp"
+                        android:layout_marginTop="2dp"
+                        android:max="100"
+                        android:progress="0"
+                        android:progressDrawable="@drawable/usage_bar_warning"
+                        android:visibility="gone" />
+
+                    <ProgressBar
+                        android:id="@+id/collapsed_bar_a1_5h_crit"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="5dp"
+                        android:layout_marginTop="2dp"
+                        android:max="100"
+                        android:progress="0"
+                        android:progressDrawable="@drawable/usage_bar_critical"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <ImageView
+                    android:id="@+id/collapsed_a1_sub_gap"
+                    android:layout_width="5dp"
+                    android:layout_height="1dp"
+                    android:contentDescription="@null" />
+
+                <LinearLayout
+                    android:id="@+id/collapsed_a1_weekly_col"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+
+                        <TextView
+                            android:id="@+id/collapsed_a1_weekly_label"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="주"
+                            android:textColor="@color/notif_text_secondary"
+                            android:textSize="9.5sp"
+                            android:ellipsize="end"
+                            android:maxLines="1" />
+
+                        <TextView
+                            android:id="@+id/collapsed_a1_weekly_pct"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="2dp"
+                            android:text="--%"
+                            android:textColor="@color/notif_text_primary"
+                            android:textSize="10sp"
+                            android:textStyle="bold"
+                            android:maxLines="1" />
+                    </LinearLayout>
+
+                    <ProgressBar
+                        android:id="@+id/collapsed_bar_a1_weekly_ok"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="5dp"
+                        android:layout_marginTop="2dp"
+                        android:max="100"
+                        android:progress="0"
+                        android:progressDrawable="@drawable/usage_bar_ok" />
+
+                    <ProgressBar
+                        android:id="@+id/collapsed_bar_a1_weekly_warn"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="5dp"
+                        android:layout_marginTop="2dp"
+                        android:max="100"
+                        android:progress="0"
+                        android:progressDrawable="@drawable/usage_bar_warning"
+                        android:visibility="gone" />
+
+                    <ProgressBar
+                        android:id="@+id/collapsed_bar_a1_weekly_crit"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="5dp"
+                        android:layout_marginTop="2dp"
+                        android:max="100"
+                        android:progress="0"
+                        android:progressDrawable="@drawable/usage_bar_critical"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </LinearLayout>
         </LinearLayout>
 
-        <ProgressBar
-            android:id="@+id/collapsed_bar_right_ok"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent"
-            android:layout_height="6dp"
-            android:layout_marginTop="3dp"
-            android:max="100"
-            android:progress="0"
-            android:progressDrawable="@drawable/usage_bar_ok" />
+        <!-- Center Vertical Divider -->
+        <ImageView
+            android:layout_width="1dp"
+            android:layout_height="match_parent"
+            android:layout_marginTop="2dp"
+            android:layout_marginBottom="2dp"
+            android:background="#338B98B0"
+            android:contentDescription="@null" />
 
-        <ProgressBar
-            android:id="@+id/collapsed_bar_right_warn"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent"
-            android:layout_height="6dp"
-            android:layout_marginTop="3dp"
-            android:max="100"
-            android:progress="0"
-            android:progressDrawable="@drawable/usage_bar_warning"
-            android:visibility="gone" />
+        <!-- Agent 2 Column -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="6dp"
+            android:orientation="vertical">
 
-        <ProgressBar
-            android:id="@+id/collapsed_bar_right_crit"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent"
-            android:layout_height="6dp"
-            android:layout_marginTop="3dp"
-            android:max="100"
-            android:progress="0"
-            android:progressDrawable="@drawable/usage_bar_critical"
-            android:visibility="gone" />
+            <TextView
+                android:id="@+id/collapsed_a2_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Codex · PRO"
+                android:textColor="@color/notif_text_primary"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:ellipsize="end"
+                android:maxLines="1" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:id="@+id/collapsed_a2_5h_col"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+
+                        <TextView
+                            android:id="@+id/collapsed_a2_5h_label"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="5h"
+                            android:textColor="@color/notif_text_secondary"
+                            android:textSize="9.5sp"
+                            android:ellipsize="end"
+                            android:maxLines="1" />
+
+                        <TextView
+                            android:id="@+id/collapsed_a2_5h_pct"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="2dp"
+                            android:text="--%"
+                            android:textColor="@color/notif_text_primary"
+                            android:textSize="10sp"
+                            android:textStyle="bold"
+                            android:maxLines="1" />
+                    </LinearLayout>
+
+                    <ProgressBar
+                        android:id="@+id/collapsed_bar_a2_5h_ok"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="5dp"
+                        android:layout_marginTop="2dp"
+                        android:max="100"
+                        android:progress="0"
+                        android:progressDrawable="@drawable/usage_bar_ok" />
+
+                    <ProgressBar
+                        android:id="@+id/collapsed_bar_a2_5h_warn"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="5dp"
+                        android:layout_marginTop="2dp"
+                        android:max="100"
+                        android:progress="0"
+                        android:progressDrawable="@drawable/usage_bar_warning"
+                        android:visibility="gone" />
+
+                    <ProgressBar
+                        android:id="@+id/collapsed_bar_a2_5h_crit"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="5dp"
+                        android:layout_marginTop="2dp"
+                        android:max="100"
+                        android:progress="0"
+                        android:progressDrawable="@drawable/usage_bar_critical"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <ImageView
+                    android:id="@+id/collapsed_a2_sub_gap"
+                    android:layout_width="5dp"
+                    android:layout_height="1dp"
+                    android:contentDescription="@null" />
+
+                <LinearLayout
+                    android:id="@+id/collapsed_a2_weekly_col"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+
+                        <TextView
+                            android:id="@+id/collapsed_a2_weekly_label"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="주"
+                            android:textColor="@color/notif_text_secondary"
+                            android:textSize="9.5sp"
+                            android:ellipsize="end"
+                            android:maxLines="1" />
+
+                        <TextView
+                            android:id="@+id/collapsed_a2_weekly_pct"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="2dp"
+                            android:text="--%"
+                            android:textColor="@color/notif_text_primary"
+                            android:textSize="10sp"
+                            android:textStyle="bold"
+                            android:maxLines="1" />
+                    </LinearLayout>
+
+                    <ProgressBar
+                        android:id="@+id/collapsed_bar_a2_weekly_ok"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="5dp"
+                        android:layout_marginTop="2dp"
+                        android:max="100"
+                        android:progress="0"
+                        android:progressDrawable="@drawable/usage_bar_ok" />
+
+                    <ProgressBar
+                        android:id="@+id/collapsed_bar_a2_weekly_warn"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="5dp"
+                        android:layout_marginTop="2dp"
+                        android:max="100"
+                        android:progress="0"
+                        android:progressDrawable="@drawable/usage_bar_warning"
+                        android:visibility="gone" />
+
+                    <ProgressBar
+                        android:id="@+id/collapsed_bar_a2_weekly_crit"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="5dp"
+                        android:layout_marginTop="2dp"
+                        android:max="100"
+                        android:progress="0"
+                        android:progressDrawable="@drawable/usage_bar_critical"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
     </LinearLayout>
 </LinearLayout>

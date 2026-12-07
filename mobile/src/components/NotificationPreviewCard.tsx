@@ -58,6 +58,73 @@ export function NotificationPreviewCard({
         {formatted ? (
           formatted.isMultiAgent ? (
             <View style={styles.dualBarsWrap}>
+              {Platform.OS !== 'ios' ? (
+                <View style={styles.collapsedPreviewCard}>
+                  <Text style={styles.collapsedPreviewCaption}>접힘 상태 미리보기</Text>
+                  <View style={styles.collapsedColumns}>
+                    {formatted.agents.slice(0, 2).map((agent, idx) => (
+                      <React.Fragment key={`collapsed-${agent.id}`}>
+                        {idx > 0 ? <View style={styles.collapsedDivider} /> : null}
+                        <View style={styles.collapsedCol}>
+                          <Text style={styles.collapsedAgentTitle} numberOfLines={1}>
+                            {agent.shortName} · {agent.planTierLabel}
+                          </Text>
+                          <View style={styles.collapsedSubRow}>
+                            {agent.hasFiveHourQuota && agent.fiveHourRemaining !== null ? (
+                              <View style={styles.collapsedSubCol}>
+                                <View style={styles.collapsedSubTop}>
+                                  <Text style={styles.collapsedSubLabel}>
+                                    {agent.hasWeeklyQuota ? '5h' : '5시간'}
+                                  </Text>
+                                  <Text style={[styles.collapsedSubPct, { color: agent.fiveHourAccentColor }]}>
+                                    {agent.fiveHourRemaining}%
+                                  </Text>
+                                </View>
+                                <View style={styles.collapsedBarTrack}>
+                                  <View
+                                    style={[
+                                      styles.previewBarFill,
+                                      {
+                                        width: `${agent.fiveHourRemaining}%`,
+                                        backgroundColor: agent.fiveHourAccentColor,
+                                      },
+                                    ]}
+                                  />
+                                </View>
+                              </View>
+                            ) : null}
+
+                            {agent.hasWeeklyQuota && agent.weeklyRemaining !== null ? (
+                              <View style={styles.collapsedSubCol}>
+                                <View style={styles.collapsedSubTop}>
+                                  <Text style={styles.collapsedSubLabel}>
+                                    {agent.hasFiveHourQuota ? '주' : '주간 남음'}
+                                  </Text>
+                                  <Text style={[styles.collapsedSubPct, { color: agent.weeklyAccentColor }]}>
+                                    {agent.weeklyRemaining}%
+                                  </Text>
+                                </View>
+                                <View style={styles.collapsedBarTrack}>
+                                  <View
+                                    style={[
+                                      styles.previewBarFill,
+                                      {
+                                        width: `${agent.weeklyRemaining}%`,
+                                        backgroundColor: agent.weeklyAccentColor,
+                                      },
+                                    ]}
+                                  />
+                                </View>
+                              </View>
+                            ) : null}
+                          </View>
+                        </View>
+                      </React.Fragment>
+                    ))}
+                  </View>
+                </View>
+              ) : null}
+
               {formatted.agents.map((agent) => (
                 <View key={agent.id} style={styles.multiAgentSection}>
                   <View style={styles.barLabelRow}>
@@ -281,6 +348,65 @@ const styles = StyleSheet.create({
   },
   dualBarsWrap: {
     gap: 9,
+  },
+  collapsedPreviewCard: {
+    backgroundColor: '#111827',
+    borderColor: '#253147',
+    borderWidth: 1,
+    borderRadius: 10,
+    padding: 9,
+    gap: 6,
+  },
+  collapsedPreviewCaption: {
+    color: '#64748B',
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  collapsedColumns: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    gap: 8,
+  },
+  collapsedDivider: {
+    width: 1,
+    backgroundColor: '#253147',
+  },
+  collapsedCol: {
+    flex: 1,
+    gap: 4,
+  },
+  collapsedAgentTitle: {
+    color: '#F1F5F9',
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  collapsedSubRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  collapsedSubCol: {
+    flex: 1,
+    gap: 3,
+  },
+  collapsedSubTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  collapsedSubLabel: {
+    color: '#94A3B8',
+    fontSize: 10,
+    fontWeight: '600',
+  },
+  collapsedSubPct: {
+    fontSize: 10.5,
+    fontWeight: '800',
+  },
+  collapsedBarTrack: {
+    height: 5,
+    borderRadius: 999,
+    backgroundColor: '#1E293B',
+    overflow: 'hidden',
   },
   multiAgentSection: {
     gap: 6,
