@@ -69,6 +69,21 @@ test('Bridge HTTP API + SSE endpoints work end-to-end', async () => {
     assert.equal(ingestJson.source, 'cli_quota');
     assert.equal(ingestJson.remainingPercent, 64);
 
+    // Regression: an "initializing" statusline payload without quota must NOT overwrite valid cli_quota
+    const initIngestRes = await fetch(`${baseUrl}/api/ingest/statusline`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        agent_state: 'initializing',
+        plan_tier: 'Google AI Pro',
+        model: { display_name: 'Gemini 4 Neon (High)' },
+      }),
+    });
+    assert.equal(initIngestRes.status, 200);
+    const initIngestJson = await initIngestRes.json();
+    assert.equal(initIngestJson.source, 'cli_quota');
+    assert.equal(initIngestJson.remainingPercent, 64);
+
     // Ingest Hook
     const hookRes = await fetch(`${baseUrl}/api/ingest/hook`, {
       method: 'POST',

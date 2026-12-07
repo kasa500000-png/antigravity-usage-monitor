@@ -209,6 +209,20 @@ export function mergeConfig(currentConfig, patch = {}, homeOverride) {
   return saveConfig(next, homeOverride);
 }
 
+export function hasValidQuotaPayload(payload) {
+  const quotaObj = payload?.quota;
+  if (!quotaObj || typeof quotaObj !== 'object') {
+    return false;
+  }
+  return Object.values(quotaObj).some(
+    (entry) =>
+      entry &&
+      typeof entry === 'object' &&
+      !entry.disabled &&
+      Number.isFinite(Number(entry.remaining_fraction))
+  );
+}
+
 export function loadCliQuotaCache(homeOverride) {
   const cachePath = getCliQuotaPath(homeOverride);
   try {
@@ -223,6 +237,13 @@ export function loadCliQuotaCache(homeOverride) {
 }
 
 export function saveCliQuotaCache(payload, homeOverride) {
+  if (!hasValidQuotaPayload(payload)) {
+    const existing = loadCliQuotaCache(homeOverride);
+    if (existing) {
+      return existing;
+    }
+    return null;
+  }
   const monitorDir = getMonitorDir(homeOverride);
   fs.mkdirSync(monitorDir, { recursive: true });
   const record = {

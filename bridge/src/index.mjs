@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { getCliQuotaPath } from './config.mjs';
 import { createBridgeServer, getLanUrls } from './server.mjs';
 
 const bridge = createBridgeServer();
@@ -15,20 +16,37 @@ function refreshOfficialCliQuotaOnce() {
     return;
   }
   cliRefreshInFlight = true;
+  const quotaPath = getCliQuotaPath();
   const pyScript = `
-import os, pty, select, signal, time
+import json, os, pty, select, signal, time
+quota_path = ${JSON.stringify(quotaPath)}
+try:
+    before_mtime_ns = os.stat(quota_path).st_mtime_ns
+except OSError:
+    before_mtime_ns = 0
+
 pid, fd = pty.fork()
 if pid == 0:
     os.execvp(${JSON.stringify(AGY_BIN_PATH)}, [${JSON.stringify(AGY_BIN_PATH)}])
 else:
     start = time.time()
-    while time.time() - start < 4.5:
-        r, _, _ = select.select([fd], [], [], 0.3)
+    while time.time() - start < 12.0:
+        r, _, _ = select.select([fd], [], [], 0.25)
         if r:
             try:
                 os.read(fd, 4096)
             except OSError:
                 break
+        try:
+            st = os.stat(quota_path)
+            if st.st_mtime_ns > before_mtime_ns:
+                with open(quota_path, 'r', encoding='utf-8') as f:
+                    data = json.load(f)
+                q = (data.get('payload') or {}).get('quota')
+                if isinstance(q, dict) and len(q) > 0:
+                    break
+        except Exception:
+            pass
     try:
         os.write(fd, b"\\x03\\x03")
         time.sleep(0.2)
@@ -40,7 +58,7 @@ else:
     except Exception:
         pass
 `;
-  execFile('python3', ['-c', pyScript], { timeout: 15000 }, () => {
+  execFile('python3', ['-c', pyScript], { timeout: 20000 }, () => {
     cliRefreshInFlight = false;
   });
 }
