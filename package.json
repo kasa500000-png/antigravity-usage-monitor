@@ -1,0 +1,17 @@
+{
+  "name": "antigravity-usage-monitor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Real-time Antigravity usage monitor bridge for Mac + Android ongoing notification / iOS Live Activity app",
+  "scripts": {
+    "bridge": "node bridge/src/index.mjs",
+    "bridge:test": "node --test bridge/test/*.test.mjs",
+    "install-hooks": "node bridge/scripts/install-antigravity.mjs --apply",
+    "install-hooks:dry": "node bridge/scripts/install-antigravity.mjs --dry-run",
+    "uninstall-hooks": "node bridge/scripts/uninstall-antigravity.mjs",
+    "mobile:start": "npm --prefix mobile start",
+    "mobile:typecheck": "npm --prefix mobile run typecheck",
+    "mobile:test": "npm --prefix mobile run test",
+    "test": "npm run bridge:test && npm run mobile:typecheck && npm run mobile:test"
+  }
+}

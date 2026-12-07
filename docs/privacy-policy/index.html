@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>개인정보처리방침 | Antigravity Usage Monitor</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      color: #1e293b;
+      background: #f8fafc;
+      margin: 0;
+      padding: 32px 16px;
+    }
+    main {
+      max-width: 780px;
+      margin: 0 auto;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 28px 24px;
+    }
+    h1 { font-size: 24px; margin-top: 0; }
+    h2 { font-size: 18px; margin-top: 24px; color: #0f172a; }
+    .meta { color: #64748b; font-size: 14px; margin-bottom: 20px; }
+    hr { border: 0; border-top: 1px solid #e2e8f0; margin: 28px 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>개인정보처리방침 (Privacy Policy)</h1>
+    <p class="meta">
+      앱 이름: Antigravity Usage Monitor (<code>com.example.antigravitymonitor</code>)<br />
+      개발자: Self-Hosted Instance Owner · 문의: <a href="mailto:your-email@example.com">your-email@example.com</a><br />
+      시행일: 2026년 12월 7일
+    </p>
+
+    <h2>1. 수집 및 처리하는 정보</h2>
+    <p>
+      <strong>Antigravity Usage Monitor</strong>는 광고 SDK나 제3자 마케팅 분석 도구를 사용하지 않습니다.
+      사용자는 아래 두 가지 연동 방식 중 원하는 방식을 선택할 수 있습니다.
+    </p>
+    <ul>
+      <li><strong>로컬 브릿지 모드</strong>: 사용자가 입력한 로컬 Mac Companion Bridge 주소와 직접 통신하며 외부 서버로 개인정보를 전송하지 않습니다.</li>
+      <li><strong>Google 클라우드 동기화 모드 (선택)</strong>: 사용자가 Google 계정 로그인을 선택하면 Firebase Authentication을 통해 <strong>이메일 주소, 표시 이름, 사용자 고유 식별자(UID)</strong>를 인증 용도로만 확인하며, Cloud Firestore의 해당 사용자 본인 경로(<code>users/{uid}/usage/latest</code>)에 Antigravity 사용량 요약(잔여율 %, 리셋 시간, 호출 횟수, 활성 모델명)을 암호화(HTTPS/TLS)하여 동기화합니다.</li>
+    </ul>
+
+    <h2>2. 데이터 보관 및 기기 내 저장</h2>
+    <ul>
+      <li>앱 설정(연동 모드, 브릿지 URL, 알림 임계치, 갱신 주기)과 로그인 세션 토큰은 기기 내부 저장소(<code>AsyncStorage</code>)에 보관됩니다.</li>
+      <li>Cloud Firestore 데이터는 보안 규칙(<code>request.auth.uid == userId</code>)에 의해 로그인한 본인 계정만 접근할 수 있으며, 제3자에게 판매하거나 공유하지 않습니다.</li>
+    </ul>
+
+    <h2>3. 앱 권한 사용 안내</h2>
+    <ul>
+      <li><strong>알림 권한 (POST_NOTIFICATIONS)</strong>: 상단 알림바에 사용량 진행률 게이지를 표시하고 잔여 사용량 부족 및 리셋 알림을 전달하기 위해서만 사용됩니다.</li>
+    </ul>
+
+    <h2>4. 계정 연동 해제 및 삭제</h2>
+    <p>
+      앱 내 <strong>로그아웃</strong> 또는 Mac 브릿지 <strong>연결 해제</strong>를 통해 언제든지 Google 계정 연동을 중단할 수 있으며,
+      데이터 삭제 요청은 <a href="mailto:your-email@example.com">your-email@example.com</a>으로 문의해 주시면 즉시 처리합니다.
+    </p>
+
+    <hr />
+
+    <h1>Privacy Policy (English)</h1>
+    <p class="meta">App: Antigravity Usage Monitor (<code>com.example.antigravitymonitor</code>) · Effective Date: December 7, 2026</p>
+    <p>
+      <strong>Antigravity Usage Monitor</strong> contains no ads and no third-party marketing analytics SDKs.
+      Users may use either direct Local Mac Bridge mode or optional Google Cloud Sync mode. When signing in with Google,
+      only basic profile identifiers (email address, display name, Firebase UID) are used for authentication, and only Antigravity usage summary metrics
+      (remaining %, reset timer, call count, active model name) are synced over HTTPS to the user's own access-controlled Cloud Firestore path
+      (<code>users/{uid}/usage/latest</code>). Data is never sold or shared with third parties.
+      Contact: <a href="mailto:your-email@example.com">your-email@example.com</a>.
+    </p>
+  </main>
+</body>
+</html>

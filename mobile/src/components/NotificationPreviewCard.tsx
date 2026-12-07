@@ -1,0 +1,238 @@
+import React from 'react';
+import { Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import type { UsageSnapshot } from '../types/usage';
+import { formatOngoingNotification } from '../utils/notificationFormatter';
+
+interface Props {
+  snapshot: UsageSnapshot | null;
+  ongoingBarEnabled: boolean;
+  nativeNotificationAvailable: boolean;
+  notificationPermissionGranted: boolean;
+  iosLiveActivityAvailable: boolean;
+  loading: boolean;
+  onToggleOngoingBar: (enabled: boolean) => void;
+  onRequestNotificationPermission: () => void;
+  onRefreshNow: () => void;
+}
+
+export function NotificationPreviewCard({
+  snapshot,
+  ongoingBarEnabled,
+  nativeNotificationAvailable,
+  notificationPermissionGranted,
+  iosLiveActivityAvailable,
+  loading,
+  onToggleOngoingBar,
+  onRequestNotificationPermission,
+  onRefreshNow,
+}: Props) {
+  const formatted = snapshot ? formatOngoingNotification(snapshot) : null;
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.headerRow}>
+        <View style={styles.headerTextWrap}>
+          <Text style={styles.title}>상단 알림바 / 실시간 현황</Text>
+          <Text style={styles.subtitle}>
+            {Platform.OS === 'ios'
+              ? 'iOS Live Activity 및 임계치 알림 팝업'
+              : 'Android 상단 고정 알림바 + 진행률 게이지'}
+          </Text>
+        </View>
+        <Switch
+          value={ongoingBarEnabled}
+          onValueChange={onToggleOngoingBar}
+          trackColor={{ false: '#334155', true: '#2563EB' }}
+          thumbColor="#F8FAFC"
+        />
+      </View>
+
+      <View style={styles.previewBox}>
+        <View style={styles.previewHeader}>
+          <Text style={styles.previewApp}>Antigravity Usage Monitor</Text>
+          <Text style={styles.previewTag}>{ongoingBarEnabled ? '고정 표시 중' : '일시 중지'}</Text>
+        </View>
+        <Text style={styles.previewTitle}>
+          {formatted ? formatted.title : 'Antigravity 데이터 대기 중...'}
+        </Text>
+        <Text style={styles.previewBody}>
+          {formatted ? formatted.body : 'Mac 브릿지에 연결하면 상단 알림창에 실시간 사용량이 표시됩니다.'}
+        </Text>
+        <View style={styles.previewBarTrack}>
+          <View
+            style={[
+              styles.previewBarFill,
+              {
+                width: `${formatted?.progressCurrent ?? 0}%`,
+                backgroundColor: formatted?.accentColor ?? '#22C55E',
+              },
+            ]}
+          />
+        </View>
+        <View style={styles.previewActions}>
+          <Text style={styles.previewActionText}>새로고침</Text>
+          <Text style={styles.previewActionText}>끄기</Text>
+        </View>
+      </View>
+
+      {Platform.OS === 'android' && nativeNotificationAvailable && !notificationPermissionGranted ? (
+        <View style={styles.permissionBox}>
+          <Text style={styles.permissionText}>
+            Android 알림 권한이 꺼져 있어 상단 알림바가 표시되지 않습니다. 아래 버튼을 눌러 알림 권한을 허용해 주세요.
+          </Text>
+          <Pressable
+            style={({ pressed }) => [styles.permissionBtn, pressed && styles.refreshBtnPressed]}
+            onPress={onRequestNotificationPermission}
+          >
+            <Text style={styles.permissionBtnText}>알림 권한 허용하기</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {!nativeNotificationAvailable ? (
+        <Text style={styles.hintText}>
+          현재 Expo Go/웹 환경에서는 상단 고정 네이티브 알림이 비활성화됩니다. APK 또는 Dev Build(EAS/Prebuild)로 설치하면 상단 알림바가 실제로 고정됩니다.
+        </Text>
+      ) : null}
+
+      {Platform.OS === 'ios' && !iosLiveActivityAvailable ? (
+        <Text style={styles.hintText}>
+          iOS Dynamic Island/Live Activity는 Xcode Widget Extension 타깃 연결 후 활성화됩니다.
+        </Text>
+      ) : null}
+
+      <Pressable
+        style={({ pressed }) => [styles.refreshBtn, pressed && styles.refreshBtnPressed]}
+        onPress={onRefreshNow}
+        disabled={loading}
+      >
+        <Text style={styles.refreshBtnText}>{loading ? '갱신 중...' : '지금 사용량 새로고침'}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: '#131A26',
+    borderColor: '#232D40',
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 16,
+    gap: 12,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 12,
+  },
+  headerTextWrap: {
+    flex: 1,
+  },
+  title: {
+    color: '#F1F5F9',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  subtitle: {
+    color: '#8B98B0',
+    fontSize: 12,
+    marginTop: 2,
+  },
+  previewBox: {
+    backgroundColor: '#0B1018',
+    borderColor: '#2D3A52',
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 12,
+    gap: 6,
+  },
+  previewHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  previewApp: {
+    color: '#94A3B8',
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  previewTag: {
+    color: '#60A5FA',
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  previewTitle: {
+    color: '#F8FAFC',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  previewBody: {
+    color: '#CBD5E1',
+    fontSize: 12,
+  },
+  previewBarTrack: {
+    height: 7,
+    borderRadius: 999,
+    backgroundColor: '#1E293B',
+    overflow: 'hidden',
+    marginTop: 2,
+  },
+  previewBarFill: {
+    height: '100%',
+    borderRadius: 999,
+  },
+  previewActions: {
+    flexDirection: 'row',
+    gap: 16,
+    marginTop: 4,
+  },
+  previewActionText: {
+    color: '#60A5FA',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  hintText: {
+    color: '#FBBF24',
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  permissionBox: {
+    backgroundColor: '#2A1F0B',
+    borderColor: '#92400E',
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 12,
+    gap: 10,
+  },
+  permissionText: {
+    color: '#FDE68A',
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  permissionBtn: {
+    backgroundColor: '#D97706',
+    borderRadius: 8,
+    paddingVertical: 9,
+    alignItems: 'center',
+  },
+  permissionBtnText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  refreshBtn: {
+    backgroundColor: '#2563EB',
+    borderRadius: 10,
+    paddingVertical: 11,
+    alignItems: 'center',
+  },
+  refreshBtnPressed: {
+    opacity: 0.85,
+  },
+  refreshBtnText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+});

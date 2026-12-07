@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    match /users/{userId}/usage/latest {
+      allow read: if isOwner(userId);
+      allow write: if isOwner(userId)
+        && request.resource.data.keys().hasOnly([
+          'snapshotJson',
+          'updatedAt',
+          'hostName',
+          'email',
+          'usedPercent',
+          'remainingPercent',
+          'source',
+          'activeModel',
+          'planTier'
+        ])
+        && request.resource.data.snapshotJson is string
+        && request.resource.data.snapshotJson.size() < 65536;
+    }
+
+    match /users/{userId}/calibration/pending {
+      allow read, delete: if isOwner(userId);
+      allow write: if isOwner(userId)
+        && request.resource.data.keys().hasOnly([
+          'planTier',
+          'requestedAt',
+          'remainingPercent'
+        ]);
+    }
+  }
+}
