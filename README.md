@@ -43,7 +43,7 @@ Monitor your real **5-hour remaining quota** and **weekly remaining quota** from
 가장 빠르게 시작하는 방법입니다. 클라우드/Firebase 설정 없이 같은 Wi-Fi 또는 [Tailscale](https://tailscale.com)만으로 바로 연동됩니다.
 
 ```bash
-git clone <your-repo-url> antigravity-usage-monitor
+git clone https://github.com/kasa500000-png/antigravity-usage-monitor.git
 cd antigravity-usage-monitor
 
 # (Optional, Recommended) Install official Antigravity CLI (`agy`) for exact 5h/weekly %
