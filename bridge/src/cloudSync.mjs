@@ -104,6 +104,103 @@ function fromFirestoreFields(doc) {
   return out;
 }
 
+function compactWindowForCloud(win, includeByModel = true) {
+  if (!win || typeof win !== 'object') {
+    return null;
+  }
+  const byModel =
+    includeByModel && Array.isArray(win.byModel)
+      ? win.byModel.slice(0, 5).map((entry) => ({
+          model: entry.model,
+          invocations: entry.invocations || 0,
+          weightedTokens: entry.weightedTokens || 0,
+        }))
+      : [];
+
+  return {
+    invocations: win.invocations || 0,
+    weightedTokens: win.weightedTokens || 0,
+    usedPercent: win.usedPercent ?? null,
+    remainingPercent: win.remainingPercent ?? null,
+    resetAt: win.resetAt ?? null,
+    resetInSeconds: win.resetInSeconds ?? null,
+    resetText: win.resetText ?? '-',
+    bucketId: win.bucketId ?? null,
+    ...(win.budgetTokens !== undefined ? { budgetTokens: win.budgetTokens } : {}),
+    byModel,
+  };
+}
+
+export function compactSnapshotForCloud(snapshot) {
+  if (!snapshot || typeof snapshot !== 'object') {
+    return snapshot;
+  }
+
+  const agents = Array.isArray(snapshot.agents)
+    ? snapshot.agents.map((agent) => ({
+        id: agent.id,
+        name: agent.name,
+        shortName: agent.shortName,
+        accentColor: agent.accentColor,
+        detected: Boolean(agent.detected),
+        source: agent.source,
+        sourceLabel: agent.sourceLabel,
+        planTier: agent.planTier,
+        planTierLabel: agent.planTierLabel,
+        planTierDetectedBy: agent.planTierDetectedBy,
+        hasFiveHourQuota: Boolean(agent.hasFiveHourQuota),
+        hasWeeklyQuota: Boolean(agent.hasWeeklyQuota),
+        remainingPercent: agent.remainingPercent,
+        usedPercent: agent.usedPercent,
+        primaryBucketId: agent.primaryBucketId ?? null,
+        resetAt: agent.resetAt ?? null,
+        resetInSeconds: agent.resetInSeconds ?? null,
+        resetText: agent.resetText ?? '-',
+        statusLevel: agent.statusLevel,
+        activeModel: agent.activeModel,
+        credits: agent.credits ?? null,
+        lastActivityAt: agent.lastActivityAt ?? null,
+        buckets: Array.isArray(agent.buckets) ? agent.buckets : [],
+        fiveHour: compactWindowForCloud(agent.fiveHour, true),
+        weekly: compactWindowForCloud(agent.weekly, false),
+        today: compactWindowForCloud(agent.today, false),
+      }))
+    : undefined;
+
+  const cliQuota = snapshot.cliQuota
+    ? {
+        receivedAt: snapshot.cliQuota.receivedAt || null,
+        planTier: snapshot.cliQuota.planTier || null,
+        model: snapshot.cliQuota.model || null,
+        buckets: Array.isArray(snapshot.cliQuota.buckets) ? snapshot.cliQuota.buckets : [],
+      }
+    : null;
+
+  return {
+    generatedAt: snapshot.generatedAt,
+    source: snapshot.source,
+    sourceLabel: snapshot.sourceLabel,
+    planTier: snapshot.planTier,
+    planTierLabel: snapshot.planTierLabel,
+    planTierDetectedBy: snapshot.planTierDetectedBy,
+    usedPercent: snapshot.usedPercent,
+    remainingPercent: snapshot.remainingPercent,
+    primaryBucketId: snapshot.primaryBucketId ?? null,
+    resetAt: snapshot.resetAt ?? null,
+    resetInSeconds: snapshot.resetInSeconds ?? null,
+    resetText: snapshot.resetText ?? '-',
+    statusLevel: snapshot.statusLevel,
+    activeModel: snapshot.activeModel,
+    ...(snapshot.agentCount !== undefined ? { agentCount: snapshot.agentCount } : {}),
+    ...(agents ? { agents } : {}),
+    fiveHour: compactWindowForCloud(snapshot.fiveHour, true),
+    weekly: compactWindowForCloud(snapshot.weekly, false),
+    today: compactWindowForCloud(snapshot.today, false),
+    cliQuota,
+    notification: snapshot.notification || null,
+  };
+}
+
 export class CloudSyncManager {
   constructor(options = {}) {
     this.homeOverride = options.homeDir;
@@ -111,11 +208,14 @@ export class CloudSyncManager {
     this.fetchFn = options.fetchFn || globalThis.fetch;
     this.configured = isFirebaseConfigured(this.firebaseConfig);
     this.enabled = options.enabled !== false && this.configured;
-    this.minPushIntervalMs = options.minPushIntervalMs ?? 10_000;
-    this.heartbeatIntervalMs = options.heartbeatIntervalMs ?? 60_000;
+    this.minPushIntervalMs = options.minPushIntervalMs ?? 30_000;
+    this.heartbeatIntervalMs = options.heartbeatIntervalMs ?? 15 * 60_000;
+    this.calibrationPollIntervalMs = options.calibrationPollIntervalMs ?? 5 * 60_000;
     this.auth = loadCloudAuth(this.homeOverride);
     this.lastPushAt = null;
     this.lastPushMs = 0;
+    this.lastCalibrationPollMs = 0;
+    this.lastSnapshotBytes = null;
     this.lastPushHash = '';
     this.lastError = null;
     this.lastAppliedCalibrationAt = null;
@@ -133,6 +233,7 @@ export class CloudSyncManager {
       photoUrl: this.auth?.photoUrl || null,
       projectId: this.firebaseConfig.projectId || null,
       lastPushAt: this.lastPushAt,
+      lastSnapshotBytes: this.lastSnapshotBytes,
       lastError: this.lastError,
     };
   }
@@ -271,8 +372,10 @@ export class CloudSyncManager {
     this.pushInFlight = (async () => {
       try {
         const updatedAt = new Date().toISOString();
+        const compactedJson = JSON.stringify(compactSnapshotForCloud(snapshot));
+        const snapshotBytes = Buffer.byteLength(compactedJson, 'utf8');
         const docBody = toFirestoreFields({
-          snapshotJson: JSON.stringify(snapshot),
+          snapshotJson: compactedJson,
           updatedAt,
           hostName: os.hostname(),
           email: this.auth.email || '',
@@ -293,9 +396,10 @@ export class CloudSyncManager {
         }
         this.lastPushMs = Date.now();
         this.lastPushAt = updatedAt;
+        this.lastSnapshotBytes = snapshotBytes;
         this.lastPushHash = contentHash;
         this.lastError = null;
-        return { ok: true, updatedAt };
+        return { ok: true, updatedAt, snapshotBytes };
       } catch (err) {
         this.lastError = err instanceof Error ? err.message : String(err);
         return { ok: false, error: this.lastError };
@@ -307,10 +411,15 @@ export class CloudSyncManager {
     return this.pushInFlight;
   }
 
-  async pollCalibration(onApplyCalibration) {
+  async pollCalibration(onApplyCalibration, { force = false } = {}) {
     if (!this.enabled || !this.auth?.uid || !this.auth?.refreshToken || typeof onApplyCalibration !== 'function') {
       return { skipped: true };
     }
+    const now = Date.now();
+    if (!force && now - this.lastCalibrationPollMs < this.calibrationPollIntervalMs) {
+      return { skipped: true, throttled: true };
+    }
+    this.lastCalibrationPollMs = now;
     try {
       const docPath = `users/${encodeURIComponent(this.auth.uid)}/calibration/pending`;
       const res = await this.firestoreRequest(docPath, { method: 'GET' });

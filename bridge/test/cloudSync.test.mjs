@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { CloudSyncManager } from '../src/cloudSync.mjs';
+import { CloudSyncManager, compactSnapshotForCloud } from '../src/cloudSync.mjs';
 import { createBridgeServer } from '../src/server.mjs';
 
 function makeTempHome() {
@@ -151,4 +151,133 @@ test('Bridge /api/cloud/auth, /api/cloud/status, and /cloud-login work end to en
   } finally {
     await bridge.stop();
   }
+});
+
+test('compactSnapshotForCloud strips unused fields and caps byModel to 5 entries', () => {
+  const manyModels = Array.from({ length: 8 }, (_, idx) => ({
+    model: `model-${idx}`,
+    invocations: idx + 1,
+    inputTokens: 1000 * (idx + 1),
+    cacheReadTokens: 500,
+    outputTokens: 200,
+    netTokens: 1200,
+    weightedTokens: 1250,
+    totalTokens: 1700,
+  }));
+
+  const full = {
+    generatedAt: '2026-12-07T07:00:00Z',
+    source: 'cli_quota',
+    sourceLabel: 'CLI 공식 쿼터',
+    planTier: 'pro',
+    planTierLabel: 'PRO',
+    planTierDetectedBy: 'official',
+    usedPercent: 28,
+    remainingPercent: 72,
+    primaryBucketId: 'gemini-5h',
+    resetAt: null,
+    resetInSeconds: 10800,
+    resetText: '3시간 후',
+    statusLevel: 'ok',
+    activeModel: 'Gemini 4 Neon',
+    agentCount: 1,
+    agents: [
+      {
+        id: 'antigravity',
+        name: 'Antigravity',
+        shortName: 'AGY',
+        detected: true,
+        source: 'cli_quota',
+        sourceLabel: 'CLI 공식 쿼터',
+        planTier: 'pro',
+        planTierLabel: 'PRO',
+        planTierDetectedBy: 'official',
+        hasFiveHourQuota: true,
+        hasWeeklyQuota: true,
+        remainingPercent: 72,
+        usedPercent: 28,
+        activeModel: 'Gemini 4 Neon',
+        buckets: [],
+        fiveHour: { invocations: 10, weightedTokens: 5000, remainingPercent: 72, usedPercent: 28, byModel: manyModels },
+        weekly: { invocations: 20, weightedTokens: 15000, remainingPercent: 41, usedPercent: 59, byModel: manyModels },
+        today: { invocations: 10, weightedTokens: 5000, byModel: manyModels },
+      },
+    ],
+    fiveHour: { invocations: 10, weightedTokens: 5000, remainingPercent: 72, usedPercent: 28, byModel: manyModels },
+    weekly: { invocations: 20, weightedTokens: 15000, remainingPercent: 41, usedPercent: 59, byModel: manyModels },
+    today: { invocations: 10, weightedTokens: 5000, byModel: manyModels },
+    cliQuota: { receivedAt: '2026-12-07T07:00:00Z', planTier: 'Pro', email: 'secret@example.com', model: 'Gemini', contextWindow: {}, cost: {}, buckets: [] },
+    lastHookEvent: { eventName: 'x' },
+    scanMeta: { transcriptFilesCount: 10, totalRecordsScanned: 500 },
+    notification: { title: 't', shortLabel: 's', body: 'b', progressMax: 100, progressCurrent: 72, statusLevel: 'ok' },
+  };
+
+  const compact = compactSnapshotForCloud(full);
+  assert.equal(compact.fiveHour.byModel.length, 5);
+  assert.equal('inputTokens' in compact.fiveHour.byModel[0], false);
+  assert.equal(compact.weekly.byModel.length, 0);
+  assert.equal(compact.today.byModel.length, 0);
+  assert.equal('email' in compact.cliQuota, false);
+  assert.equal('scanMeta' in compact, false);
+  assert.equal(compact.agents[0].fiveHour.byModel.length, 5);
+  assert.equal(compact.agents[0].weekly.byModel.length, 0);
+});
+
+test('CloudSyncManager throttles pollCalibration and skips unchanged push within 15m heartbeat', async () => {
+  const homeDir = makeTempHome();
+  let getCount = 0;
+  let patchCount = 0;
+
+  const mockFetch = async (_url, init = {}) => {
+    const method = init.method || 'GET';
+    if (method === 'GET') {
+      getCount += 1;
+      return { ok: false, status: 404, async json() { return {}; }, async text() { return ''; } };
+    }
+    if (method === 'PATCH') {
+      patchCount += 1;
+      return { ok: true, status: 200, async json() { return {}; }, async text() { return '{}'; } };
+    }
+    return { ok: true, status: 200, async json() { return {}; }, async text() { return '{}'; } };
+  };
+
+  const manager = new CloudSyncManager({
+    homeDir,
+    firebaseConfig: { apiKey: 'k', authDomain: 'a', projectId: 'p', webClientId: 'w' },
+    fetchFn: mockFetch,
+    minPushIntervalMs: 0,
+  });
+
+  manager.setAuth({
+    uid: 'uid-1',
+    refreshToken: 'ref-1',
+    idToken: 'tok-1',
+    expiresAt: Date.now() + 3600_000,
+  });
+
+  // 1st calibration poll triggers GET; immediate 2nd call is throttled; force bypasses throttle
+  const r1 = await manager.pollCalibration(() => {});
+  const r2 = await manager.pollCalibration(() => {});
+  const r3 = await manager.pollCalibration(() => {}, { force: true });
+  assert.equal(r1.empty, true);
+  assert.equal(r2.throttled, true);
+  assert.equal(r3.empty, true);
+  assert.equal(getCount, 2);
+
+  // Unchanged snapshot skips 2nd push within 15m default heartbeat
+  const sample = {
+    source: 'cli_quota',
+    usedPercent: 30,
+    remainingPercent: 70,
+    resetText: '2시간 후',
+    activeModel: 'Gemini 4 Neon',
+    planTier: 'pro',
+    fiveHour: { invocations: 3, byModel: [] },
+    weekly: { usedPercent: 20, byModel: [] },
+    today: { byModel: [] },
+  };
+  await manager.pushSnapshot(sample);
+  const skipped = await manager.pushSnapshot(sample);
+  assert.equal(patchCount, 1);
+  assert.equal(skipped.skipped, true);
 });

@@ -10,7 +10,7 @@ export const DEFAULT_MOBILE_SETTINGS: MobileSettings = {
   authToken: '',
   ongoingBarEnabled: true,
   liveActivityEnabled: true,
-  pollingIntervalSec: 30,
+  pollingIntervalSec: 60,
   lowQuotaAlertsEnabled: true,
   alertThresholds: [20, 10],
 };

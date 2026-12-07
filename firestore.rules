@@ -20,7 +20,7 @@ service cloud.firestore {
           'planTier'
         ])
         && request.resource.data.snapshotJson is string
-        && request.resource.data.snapshotJson.size() < 65536;
+        && request.resource.data.snapshotJson.size() < 16384;
     }
 
     match /users/{userId}/calibration/pending {
