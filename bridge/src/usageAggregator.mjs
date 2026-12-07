@@ -1,4 +1,7 @@
+import { formatDurationKo, normalizePlanTier } from './codexScanner.mjs';
 import { FIVE_HOURS_MS, summarizeRecords } from './transcriptScanner.mjs';
+
+export { formatDurationKo, normalizePlanTier };
 
 const CLI_FRESH_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 
@@ -10,25 +13,14 @@ function clampPercent(value) {
   return Math.max(0, Math.min(100, round1(value)));
 }
 
-export function formatDurationKo(totalSeconds) {
-  if (!Number.isFinite(totalSeconds) || totalSeconds <= 0) {
-    return '곧 리셋';
+function trimWindowModels(windowStats, limit = 8) {
+  if (!windowStats || !Array.isArray(windowStats.byModel)) {
+    return windowStats;
   }
-  const secs = Math.floor(totalSeconds);
-  const days = Math.floor(secs / 86400);
-  const hours = Math.floor((secs % 86400) / 3600);
-  const minutes = Math.floor((secs % 3600) / 60);
-
-  if (days > 0) {
-    return hours > 0 ? `${days}일 ${hours}시간 후` : `${days}일 후`;
-  }
-  if (hours > 0) {
-    return minutes > 0 ? `${hours}시간 ${minutes}분 후` : `${hours}시간 후`;
-  }
-  if (minutes > 0) {
-    return `${minutes}분 후`;
-  }
-  return '1분 미만';
+  return {
+    ...windowStats,
+    byModel: windowStats.byModel.slice(0, limit),
+  };
 }
 
 export function shortenModelName(model) {
@@ -147,16 +139,110 @@ function resolveStatusLevel(remainingPercent, alertThresholds = [20, 10]) {
   return 'ok';
 }
 
+function formatCompactAgentBar(agent) {
+  const fh = agent.fiveHour?.remainingPercent;
+  const wk = agent.weekly?.remainingPercent;
+  if (agent.hasFiveHourQuota && Number.isFinite(fh) && agent.hasWeeklyQuota && Number.isFinite(wk)) {
+    return `${agent.shortName} 5h ${Math.round(fh)}% · 주${Math.round(wk)}%`;
+  }
+  if (agent.hasWeeklyQuota && Number.isFinite(wk)) {
+    return `${agent.shortName} 주간 ${Math.round(wk)}%`;
+  }
+  if (agent.hasFiveHourQuota && Number.isFinite(fh)) {
+    return `${agent.shortName} 5h ${Math.round(fh)}%`;
+  }
+  return `${agent.shortName} ${Math.round(agent.remainingPercent)}%`;
+}
+
+function buildCodexAgentSnapshot(codexScan, alertThresholds) {
+  const fh = codexScan.fiveHourLimit;
+  const wk = codexScan.weeklyLimit;
+  const hasFiveHourQuota = Boolean(fh);
+  const hasWeeklyQuota = Boolean(wk);
+
+  const candidates = [
+    fh ? { bucketId: 'codex-5h', ...fh } : null,
+    wk ? { bucketId: 'codex-weekly', ...wk } : null,
+  ].filter(Boolean);
+
+  candidates.sort((a, b) => a.remainingPercent - b.remainingPercent);
+  const primary = candidates[0] || null;
+
+  const remainingPercent = primary ? primary.remainingPercent : 100;
+  const usedPercent = primary ? primary.usedPercent : 0;
+  const resetAt = primary ? primary.resetAt : null;
+  const resetInSeconds = primary ? primary.resetInSeconds : null;
+  const resetText = primary ? primary.resetText : '세션 대기';
+  const statusLevel = resolveStatusLevel(remainingPercent, alertThresholds);
+  const planInfo = normalizePlanTier(codexScan.planType || '');
+
+  const fiveHourWindow = trimWindowModels(codexScan.fiveHour, 8);
+  const weeklyWindow = trimWindowModels(codexScan.weekly, 8);
+  const todayWindow = trimWindowModels(codexScan.today, 8);
+
+  return {
+    id: 'codex',
+    name: 'Codex',
+    shortName: 'Codex',
+    accentColor: '#38BDF8',
+    detected: true,
+    source: codexScan.hasRateLimit ? 'session_rate_limit' : 'transcript_estimate',
+    sourceLabel: codexScan.hasRateLimit ? 'Codex 공식 쿼터' : 'Codex 로컬 세션',
+    planTier: planInfo.tier,
+    planTierLabel: planInfo.label,
+    planTierDetectedBy: codexScan.planTierDetectedBy || 'config',
+    hasFiveHourQuota,
+    hasWeeklyQuota,
+    remainingPercent,
+    usedPercent,
+    primaryBucketId: primary?.bucketId || null,
+    resetAt,
+    resetInSeconds,
+    resetText,
+    statusLevel,
+    activeModel: codexScan.activeModel || 'Codex',
+    credits: codexScan.credits || null,
+    lastActivityAt: codexScan.lastActivityAt || codexScan.rateLimitTimestamp || null,
+    buckets: candidates.map((b) => ({
+      bucketId: b.bucketId,
+      remainingPercent: b.remainingPercent,
+      usedPercent: b.usedPercent,
+      resetTime: b.resetAt,
+      resetInSeconds: b.resetInSeconds,
+    })),
+    fiveHour: {
+      usedPercent: hasFiveHourQuota ? fh.usedPercent : null,
+      remainingPercent: hasFiveHourQuota ? fh.remainingPercent : null,
+      resetAt: hasFiveHourQuota ? fh.resetAt : null,
+      resetInSeconds: hasFiveHourQuota ? fh.resetInSeconds : null,
+      resetText: hasFiveHourQuota ? fh.resetText : '주간 전용',
+      bucketId: hasFiveHourQuota ? 'codex-5h' : null,
+      ...fiveHourWindow,
+    },
+    weekly: {
+      usedPercent: hasWeeklyQuota ? wk.usedPercent : null,
+      remainingPercent: hasWeeklyQuota ? wk.remainingPercent : null,
+      resetAt: hasWeeklyQuota ? wk.resetAt : null,
+      resetInSeconds: hasWeeklyQuota ? wk.resetInSeconds : null,
+      resetText: hasWeeklyQuota ? wk.resetText : '대기 중',
+      bucketId: hasWeeklyQuota ? 'codex-weekly' : null,
+      ...weeklyWindow,
+    },
+    today: todayWindow,
+  };
+}
+
 export function buildUsageSnapshot({
   config,
   scanResult,
   cliState = null,
   lastHookEvent = null,
+  codexScan = null,
   nowMs = Date.now(),
 }) {
-  const fiveHour = scanResult.fiveHour;
-  const weekly = scanResult.weekly;
-  const today = scanResult.today;
+  const fiveHour = trimWindowModels(scanResult.fiveHour, 8);
+  const weekly = trimWindowModels(scanResult.weekly, 8);
+  const today = trimWindowModels(scanResult.today, 8);
   const records = scanResult.records || [];
 
   const cliQuota = extractCliBuckets(cliState, nowMs);
@@ -261,15 +347,94 @@ export function buildUsageSnapshot({
     transcript_estimate: '로컬 추정',
   };
 
-  const title = `5시간 남음 ${fiveHourRemainDisplay}% · 주간 남음 ${weeklyRemainDisplay}%`;
-  const shortLabel = `5h ${fiveHourRemainDisplay}% · 주간 ${weeklyRemainDisplay}%`;
-  const body = `5h 리셋 ${fiveHourResetText} · 주간 리셋 ${weeklyResetText} · ${activeModel}`;
+  const agyPlanRaw = cliQuota?.planTier || config.planTier;
+  const agyPlanInfo = normalizePlanTier(agyPlanRaw);
+  const agyPlanDetectedBy = cliQuota?.planTier ? 'official' : 'config';
+
+  const weeklyWindow = {
+    usedPercent: weeklyUsedPercent,
+    remainingPercent: weeklyRemainingPercent,
+    resetAt: weeklyResetAt,
+    resetInSeconds: weeklyResetInSeconds,
+    resetText: weeklyResetText,
+    bucketId: cliQuota?.weeklyBucket?.bucketId || null,
+    budgetTokens: config.weeklyTokenBudget,
+    ...weekly,
+  };
+
+  const fiveHourWindow = {
+    usedPercent: fiveHourUsedPercent,
+    remainingPercent: fiveHourRemainingPercent,
+    resetAt: fiveHourResetAt,
+    resetInSeconds: fiveHourResetInSeconds,
+    resetText: fiveHourResetText,
+    bucketId: cliQuota?.fiveHourBucket?.bucketId || null,
+    budgetTokens: config.fiveHourTokenBudget,
+    ...fiveHour,
+  };
+
+  const antigravityAgent = {
+    id: 'antigravity',
+    name: 'Antigravity',
+    shortName: 'AGY',
+    accentColor: '#22C55E',
+    detected: true,
+    source,
+    sourceLabel: sourceLabelMap[source],
+    planTier: agyPlanInfo.tier,
+    planTierLabel: agyPlanInfo.label,
+    planTierDetectedBy: agyPlanDetectedBy,
+    hasFiveHourQuota: true,
+    hasWeeklyQuota: true,
+    remainingPercent,
+    usedPercent,
+    primaryBucketId,
+    resetAt,
+    resetInSeconds,
+    resetText,
+    statusLevel,
+    activeModel,
+    credits: null,
+    lastActivityAt: lastHookEvent?.receivedAt || fiveHour.latestEventAt || cliQuota?.receivedAt || null,
+    buckets: (cliQuota?.buckets || []).map((b) => ({
+      bucketId: b.bucketId,
+      remainingPercent: b.remainingPercent,
+      usedPercent: b.usedPercent,
+      resetTime: b.resetTime,
+      resetInSeconds: b.resetInSeconds,
+    })),
+    fiveHour: fiveHourWindow,
+    weekly: weeklyWindow,
+    today,
+  };
+
+  const agents = [antigravityAgent];
+  if (codexScan?.detected) {
+    agents.push(buildCodexAgentSnapshot(codexScan, config.alertThresholds));
+  }
+
+  let title = `5시간 남음 ${fiveHourRemainDisplay}% · 주간 남음 ${weeklyRemainDisplay}%`;
+  let shortLabel = `5h ${fiveHourRemainDisplay}% · 주간 ${weeklyRemainDisplay}%`;
+  let body = `5h 리셋 ${fiveHourResetText} · 주간 리셋 ${weeklyResetText} · ${activeModel}`;
+  let notificationProgressCurrent = remainDisplay;
+  let notificationStatusLevel = statusLevel;
+
+  if (agents.length > 1) {
+    title = agents.map(formatCompactAgentBar).join(' | ');
+    shortLabel = agents.map((a) => `${a.shortName} ${Math.round(a.remainingPercent)}%`).join(' · ');
+    body = agents.map((a) => `${a.shortName}(${a.planTierLabel}) ${a.activeModel}`).join(' · ');
+    const minRemaining = Math.min(...agents.map((a) => a.remainingPercent));
+    notificationProgressCurrent = Math.round(minRemaining);
+    notificationStatusLevel = resolveStatusLevel(minRemaining, config.alertThresholds);
+  }
 
   return {
     generatedAt: new Date(nowMs).toISOString(),
     source,
     sourceLabel: sourceLabelMap[source],
-    planTier: cliQuota?.planTier || config.planTier,
+    planTier: agyPlanRaw,
+    planTierLabel: agyPlanInfo.label,
+    planTierDetectedBy: agyPlanDetectedBy,
     usedPercent,
     remainingPercent,
     primaryBucketId,
@@ -278,41 +443,26 @@ export function buildUsageSnapshot({
     resetText,
     statusLevel,
     activeModel,
-    weekly: {
-      usedPercent: weeklyUsedPercent,
-      remainingPercent: weeklyRemainingPercent,
-      resetAt: weeklyResetAt,
-      resetInSeconds: weeklyResetInSeconds,
-      resetText: weeklyResetText,
-      bucketId: cliQuota?.weeklyBucket?.bucketId || null,
-      budgetTokens: config.weeklyTokenBudget,
-      ...weekly,
-    },
-    fiveHour: {
-      usedPercent: fiveHourUsedPercent,
-      remainingPercent: fiveHourRemainingPercent,
-      resetAt: fiveHourResetAt,
-      resetInSeconds: fiveHourResetInSeconds,
-      resetText: fiveHourResetText,
-      bucketId: cliQuota?.fiveHourBucket?.bucketId || null,
-      budgetTokens: config.fiveHourTokenBudget,
-      ...fiveHour,
-    },
+    weekly: weeklyWindow,
+    fiveHour: fiveHourWindow,
     today,
     cliQuota,
     lastHookEvent,
+    agentCount: agents.length,
+    agents,
     scanMeta: {
       transcriptFilesCount: scanResult.transcriptFilesCount,
       totalRecordsScanned: scanResult.totalRecordsScanned,
       lastEvent: scanResult.lastEvent,
+      codexSessionFilesCount: codexScan?.sessionFilesCount || 0,
     },
     notification: {
       title,
       shortLabel,
       body,
       progressMax: 100,
-      progressCurrent: remainDisplay,
-      statusLevel,
+      progressCurrent: notificationProgressCurrent,
+      statusLevel: notificationStatusLevel,
     },
   };
 }

@@ -1,9 +1,11 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import type { UsageSnapshot } from '../types/usage';
+import type { AgentUsageSnapshot, UsageSnapshot } from '../types/usage';
+import { getTierColors } from './AgentSelectorBar';
 
 interface Props {
   snapshot: UsageSnapshot | null;
+  agent?: AgentUsageSnapshot | null;
   connected: boolean;
   connectionLabel?: string;
   error: string | null;
@@ -22,39 +24,56 @@ function resolveRemainingColor(remaining: number | null): string {
   return '#22C55E';
 }
 
-function formatPlanBadge(sourceLabel: string, planTier: string): string {
+function formatPlanBadge(sourceLabel: string, planTierLabel: string): string {
   const shortSource = sourceLabel
     .replace('CLI 공식 쿼터', '공식 쿼터')
+    .replace('Codex 공식 쿼터', '공식 쿼터')
     .replace('로컬 추정', '추정');
-  const shortTier = String(planTier || 'pro')
-    .replace(/Google AI\s*/i, '')
-    .trim();
-  return `${shortSource} · ${shortTier.toUpperCase()}`;
+  return `${shortSource} · ${planTierLabel}`;
 }
 
-export function QuotaGaugeCard({ snapshot, connected, connectionLabel, error }: Props) {
-  const cli5hBucket = snapshot?.cliQuota?.buckets?.find((b) => /(^|[-_])5h($|[-_])/i.test(b.bucketId));
-  const cliWeeklyBucket = snapshot?.cliQuota?.buckets?.find((b) => /weekly|7d/i.test(b.bucketId));
+export function QuotaGaugeCard({ snapshot, agent, connected, connectionLabel, error }: Props) {
+  const activeAgent = agent || (snapshot?.agents && snapshot.agents[0]) || null;
+  const target = activeAgent || snapshot;
 
-  const fiveHourRemainingRaw =
-    snapshot?.fiveHour?.remainingPercent ?? cli5hBucket?.remainingPercent ?? snapshot?.remainingPercent ?? null;
+  const hasFiveHourQuota = activeAgent ? activeAgent.hasFiveHourQuota : true;
+  const hasWeeklyQuota = activeAgent ? activeAgent.hasWeeklyQuota : true;
+
+  const cli5hBucket = !activeAgent
+    ? snapshot?.cliQuota?.buckets?.find((b) => /(^|[-_])5h($|[-_])/i.test(b.bucketId))
+    : undefined;
+  const cliWeeklyBucket = !activeAgent
+    ? snapshot?.cliQuota?.buckets?.find((b) => /weekly|7d/i.test(b.bucketId))
+    : undefined;
+
+  const fiveHourRemainingRaw = hasFiveHourQuota
+    ? (target?.fiveHour?.remainingPercent ?? cli5hBucket?.remainingPercent ?? target?.remainingPercent ?? null)
+    : null;
   const fiveHourRemaining = fiveHourRemainingRaw !== null ? Math.round(fiveHourRemainingRaw) : null;
   const fiveHourUsed =
     fiveHourRemainingRaw !== null
-      ? Math.round(snapshot?.fiveHour?.usedPercent ?? 100 - fiveHourRemainingRaw)
+      ? Math.round(target?.fiveHour?.usedPercent ?? 100 - fiveHourRemainingRaw)
       : null;
-  const fiveHourResetText = snapshot?.fiveHour?.resetText || snapshot?.resetText || '-';
+  const fiveHourResetText = target?.fiveHour?.resetText || target?.resetText || '-';
   const fiveHourColor = resolveRemainingColor(fiveHourRemaining);
 
-  const weeklyRemainingRaw =
-    snapshot?.weekly?.remainingPercent ?? cliWeeklyBucket?.remainingPercent ?? null;
+  const weeklyRemainingRaw = hasWeeklyQuota
+    ? (target?.weekly?.remainingPercent ?? cliWeeklyBucket?.remainingPercent ?? null)
+    : null;
   const weeklyRemaining = weeklyRemainingRaw !== null ? Math.round(weeklyRemainingRaw) : null;
   const weeklyUsed =
     weeklyRemainingRaw !== null
-      ? Math.round(snapshot?.weekly?.usedPercent ?? 100 - weeklyRemainingRaw)
+      ? Math.round(target?.weekly?.usedPercent ?? 100 - weeklyRemainingRaw)
       : null;
-  const weeklyResetText = snapshot?.weekly?.resetText || (weeklyRemaining !== null ? '주간 주기' : '-');
+  const weeklyResetText = target?.weekly?.resetText || (weeklyRemaining !== null ? '주간 주기' : '-');
   const weeklyColor = resolveRemainingColor(weeklyRemaining);
+
+  const rawTier = activeAgent?.planTier || snapshot?.planTier || 'pro';
+  const tierLabel =
+    activeAgent?.planTierLabel ||
+    snapshot?.planTierLabel ||
+    String(rawTier).replace(/Google AI\s*/i, '').trim().toUpperCase();
+  const tierColors = getTierColors(rawTier);
 
   return (
     <View style={styles.card}>
@@ -65,40 +84,61 @@ export function QuotaGaugeCard({ snapshot, connected, connectionLabel, error }: 
             {connected ? connectionLabel || '연결됨' : '연결 대기/오류'}
           </Text>
         </View>
-        {snapshot ? (
-          <View style={styles.badge}>
-            <Text style={styles.badgeText} numberOfLines={1}>
-              {formatPlanBadge(snapshot.sourceLabel, snapshot.planTier)}
+        {target ? (
+          <View style={[styles.badge, { backgroundColor: tierColors.bg, borderColor: tierColors.border }]}>
+            <Text style={[styles.badgeText, { color: tierColors.text }]} numberOfLines={1}>
+              {formatPlanBadge(target.sourceLabel, tierLabel)}
             </Text>
           </View>
         ) : null}
       </View>
 
       <View style={styles.splitRow}>
-        <View style={styles.splitPanel}>
-          <View style={[styles.panelAccent, { backgroundColor: fiveHourColor }]} />
-          <Text style={styles.label}>5시간 남은 잔량</Text>
-          <Text style={[styles.heroValue, { color: fiveHourColor }]}>
-            {fiveHourRemaining !== null ? `${fiveHourRemaining}%` : '--%'}
-          </Text>
-          <View style={styles.barTrack}>
-            <View
-              style={[
-                styles.barFill,
-                {
-                  width: `${fiveHourRemaining ?? 0}%`,
-                  backgroundColor: fiveHourColor,
-                },
-              ]}
-            />
-          </View>
-          <View style={styles.metaRow}>
-            <Text style={styles.usedText}>사용 {fiveHourUsed !== null ? `${fiveHourUsed}%` : '--%'}</Text>
-            <Text style={styles.resetText} numberOfLines={1}>
-              리셋 {fiveHourResetText}
+        {hasFiveHourQuota ? (
+          <View style={styles.splitPanel}>
+            <View style={[styles.panelAccent, { backgroundColor: fiveHourColor }]} />
+            <Text style={styles.label}>5시간 남은 잔량</Text>
+            <Text style={[styles.heroValue, { color: fiveHourColor }]}>
+              {fiveHourRemaining !== null ? `${fiveHourRemaining}%` : '--%'}
             </Text>
+            <View style={styles.barTrack}>
+              <View
+                style={[
+                  styles.barFill,
+                  {
+                    width: `${fiveHourRemaining ?? 0}%`,
+                    backgroundColor: fiveHourColor,
+                  },
+                ]}
+              />
+            </View>
+            <View style={styles.metaRow}>
+              <Text style={styles.usedText}>사용 {fiveHourUsed !== null ? `${fiveHourUsed}%` : '--%'}</Text>
+              <Text style={styles.resetText} numberOfLines={1}>
+                리셋 {fiveHourResetText}
+              </Text>
+            </View>
           </View>
-        </View>
+        ) : (
+          <View style={styles.splitPanel}>
+            <View style={[styles.panelAccent, { backgroundColor: tierColors.text }]} />
+            <Text style={styles.label}>요금제 윈도우</Text>
+            <Text style={[styles.planHeroValue, { color: tierColors.text }]} numberOfLines={1}>
+              {tierLabel}
+            </Text>
+            <Text style={styles.planSubText}>주간 통합 쿼터</Text>
+            <View style={styles.metaRow}>
+              {activeAgent?.credits?.balance !== null && activeAgent?.credits?.balance !== undefined ? (
+                <Text style={styles.usedText}>잔여 크레딧 {activeAgent.credits.balance}</Text>
+              ) : (
+                <Text style={styles.usedText}>5시간 제한 없음</Text>
+              )}
+              <Text style={styles.resetText} numberOfLines={1}>
+                {activeAgent?.planTierDetectedBy === 'official' ? '공식 등급 자동감지' : '계정 등급 연동'}
+              </Text>
+            </View>
+          </View>
+        )}
 
         <View style={styles.splitPanel}>
           <View style={[styles.panelAccent, { backgroundColor: weeklyColor }]} />
@@ -129,16 +169,16 @@ export function QuotaGaugeCard({ snapshot, connected, connectionLabel, error }: 
       <View style={styles.metricsGrid}>
         <View style={styles.metricBox}>
           <Text style={styles.metricLabel}>5시간 호출</Text>
-          <Text style={styles.metricValue}>{snapshot ? `${snapshot.fiveHour.invocations}회` : '-'}</Text>
+          <Text style={styles.metricValue}>{target ? `${target.fiveHour.invocations}회` : '-'}</Text>
         </View>
         <View style={styles.metricBox}>
           <Text style={styles.metricLabel}>주간 호출</Text>
-          <Text style={styles.metricValue}>{snapshot ? `${snapshot.weekly.invocations}회` : '-'}</Text>
+          <Text style={styles.metricValue}>{target ? `${target.weekly.invocations}회` : '-'}</Text>
         </View>
         <View style={[styles.metricBox, styles.modelBox]}>
           <Text style={styles.metricLabel}>활성 모델</Text>
           <Text style={styles.metricValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
-            {snapshot?.activeModel || '-'}
+            {target?.activeModel || '-'}
           </Text>
         </View>
       </View>
@@ -182,15 +222,12 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   badge: {
-    backgroundColor: '#17253B',
-    borderColor: '#253A5E',
     borderWidth: 1,
     borderRadius: 999,
     paddingHorizontal: 9,
     paddingVertical: 3.5,
   },
   badgeText: {
-    color: '#60A5FA',
     fontSize: 11,
     fontWeight: '700',
   },
@@ -225,6 +262,17 @@ const styles = StyleSheet.create({
     fontSize: 34,
     fontWeight: '800',
     letterSpacing: -0.5,
+  },
+  planHeroValue: {
+    fontSize: 28,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+    marginTop: 2,
+  },
+  planSubText: {
+    color: '#E2E8F0',
+    fontSize: 12,
+    fontWeight: '600',
   },
   barTrack: {
     height: 9,

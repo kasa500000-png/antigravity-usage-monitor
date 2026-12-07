@@ -9,11 +9,12 @@ import {
   mergeConfig,
   saveCliQuotaCache,
 } from './config.mjs';
+import { CodexScanner } from './codexScanner.mjs';
 import { TranscriptScanner } from './transcriptScanner.mjs';
 import { buildUsageSnapshot } from './usageAggregator.mjs';
 import { renderWebUiHtml } from './webUi.mjs';
 
-const VERSION = '1.0.0';
+const VERSION = '1.3.0';
 
 export function getLanUrls(port) {
   const urls = [];
@@ -77,6 +78,10 @@ export function createBridgeServer(options = {}) {
   const homeOverride = options.homeDir;
   let config = options.initialConfig || loadConfig(homeOverride);
   const scanner = new TranscriptScanner(config.dataRoots);
+  const codexScanner = new CodexScanner({
+    homeDir: homeOverride,
+    codexDir: options.codexDir,
+  });
   const cloudSync =
     options.cloudSync ||
     new CloudSyncManager({
@@ -110,11 +115,13 @@ export function createBridgeServer(options = {}) {
       // cli-quota.json may not exist yet
     }
     const scanResult = scanner.scan(nowMs);
+    const codexScan = codexScanner.scan(nowMs);
     latestSnapshot = buildUsageSnapshot({
       config,
       scanResult,
       cliState,
       lastHookEvent,
+      codexScan,
       nowMs,
     });
     return latestSnapshot;
@@ -131,6 +138,15 @@ export function createBridgeServer(options = {}) {
       lastHookAt: snapshot.lastHookEvent?.receivedAt || null,
       activeModel: snapshot.activeModel,
       planTier: snapshot.planTier,
+      agents: (snapshot.agents || []).map((a) => ({
+        id: a.id,
+        planTier: a.planTier,
+        remainingPercent: a.remainingPercent,
+        fh: a.fiveHour?.remainingPercent ?? null,
+        wk: a.weekly?.remainingPercent ?? null,
+        activeModel: a.activeModel,
+        lastActivityAt: a.lastActivityAt || null,
+      })),
     });
   }
 

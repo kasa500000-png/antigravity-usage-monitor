@@ -164,3 +164,85 @@ test('evaluateThresholdAlerts fires once per threshold crossing and fires reset 
   assert.equal(res.alerts.length, 1);
   assert.equal(res.alerts[0].kind, 'reset_recovered');
 });
+
+test('multi-agent formatting and independent per-agent threshold alerts work together', () => {
+  const multiSnapshot = makeSnapshot({
+    agentCount: 2,
+    agents: [
+      {
+        id: 'antigravity',
+        name: 'Antigravity',
+        shortName: 'AGY',
+        detected: true,
+        source: 'cli_quota',
+        sourceLabel: 'CLI 공식 쿼터',
+        planTier: 'ultra',
+        planTierLabel: 'ULTRA',
+        planTierDetectedBy: 'official',
+        hasFiveHourQuota: true,
+        hasWeeklyQuota: true,
+        remainingPercent: 72,
+        usedPercent: 28,
+        primaryBucketId: 'gemini-5h',
+        resetAt: null,
+        resetInSeconds: 10800,
+        resetText: '3시간 후',
+        statusLevel: 'ok',
+        activeModel: 'Gemini 4 Neon',
+        credits: null,
+        buckets: [],
+        fiveHour: { remainingPercent: 72, usedPercent: 28, resetText: '3시간 후', invocations: 5, inputTokens: 0, cacheReadTokens: 0, outputTokens: 0, netTokens: 0, weightedTokens: 0, totalTokens: 0, earliestEventAt: null, latestEventAt: null, byModel: [] },
+        weekly: { remainingPercent: 41, usedPercent: 59, resetText: '5일 후', invocations: 20, inputTokens: 0, cacheReadTokens: 0, outputTokens: 0, netTokens: 0, weightedTokens: 0, totalTokens: 0, earliestEventAt: null, latestEventAt: null, byModel: [] },
+        today: { invocations: 5, inputTokens: 0, cacheReadTokens: 0, outputTokens: 0, netTokens: 0, weightedTokens: 0, totalTokens: 0, earliestEventAt: null, latestEventAt: null, byModel: [] },
+      },
+      {
+        id: 'codex',
+        name: 'Codex',
+        shortName: 'Codex',
+        detected: true,
+        source: 'session_rate_limit',
+        sourceLabel: 'Codex 공식 쿼터',
+        planTier: 'pro',
+        planTierLabel: 'PRO',
+        planTierDetectedBy: 'official',
+        hasFiveHourQuota: false,
+        hasWeeklyQuota: true,
+        remainingPercent: 10,
+        usedPercent: 90,
+        primaryBucketId: 'codex-weekly',
+        resetAt: null,
+        resetInSeconds: 259200,
+        resetText: '3일 후',
+        statusLevel: 'critical',
+        activeModel: 'gpt-6.2-astra',
+        credits: { hasCredits: true, unlimited: false, balance: 594.93 },
+        buckets: [],
+        fiveHour: { remainingPercent: null, usedPercent: null, resetText: '주간 전용', invocations: 2, inputTokens: 0, cacheReadTokens: 0, outputTokens: 0, netTokens: 0, weightedTokens: 0, totalTokens: 0, earliestEventAt: null, latestEventAt: null, byModel: [] },
+        weekly: { remainingPercent: 10, usedPercent: 90, resetText: '3일 후', invocations: 18, inputTokens: 0, cacheReadTokens: 0, outputTokens: 0, netTokens: 0, weightedTokens: 0, totalTokens: 0, earliestEventAt: null, latestEventAt: null, byModel: [] },
+        today: { invocations: 2, inputTokens: 0, cacheReadTokens: 0, outputTokens: 0, netTokens: 0, weightedTokens: 0, totalTokens: 0, earliestEventAt: null, latestEventAt: null, byModel: [] },
+      },
+    ],
+    notification: {
+      title: 'AGY 5h 72% · 주41% | Codex 주간 10%',
+      shortLabel: 'AGY 41% · Codex 10%',
+      body: 'AGY(ULTRA) Gemini 4 Neon · Codex(PRO) gpt-6.2-astra',
+      progressMax: 100,
+      progressCurrent: 10,
+      statusLevel: 'critical',
+    },
+  });
+
+  const formatted = formatter.formatOngoingNotification(multiSnapshot);
+  assert.equal(formatted.isMultiAgent, true);
+  assert.equal(formatted.agents.length, 2);
+  assert.equal(formatted.agents[0].primaryRemaining, 41);
+  assert.equal(formatted.agents[1].primaryLabel, 'Codex 주간 · PRO');
+  assert.equal(formatted.agents[1].primaryRemaining, 10);
+  assert.equal(formatted.progressCurrent, 10);
+
+  const tracker = formatter.createInitialMultiAgentAlertState();
+  const alertRes = formatter.evaluateMultiAgentThresholdAlerts(multiSnapshot, [20, 10], tracker);
+  assert.equal(alertRes.alerts.length, 1);
+  assert.equal(alertRes.alerts[0].agentId, 'codex');
+  assert.equal(alertRes.alerts[0].title, '[Codex · PRO] 잔여량 10% 남음');
+});

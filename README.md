@@ -1,10 +1,10 @@
 # Antigravity Usage Monitor
 
-> **Unofficial Community Open-Source Tool**: This project is **not** affiliated with or endorsed by Google. It monitors your own local Google Antigravity (`agy` CLI / App / IDE) usage on your computer and syncs it to your phone.
+> **Unofficial Community Open-Source Tool**: This project is **not** affiliated with or endorsed by Google or OpenAI. It monitors your own local Coding Agents (`Antigravity` CLI/App/IDE & `OpenAI Codex` sessions) on your computer and syncs them to your phone.
 
-Google Antigravity(CLI / App / IDE)의 **5시간 남은 잔량**과 **일주일 남은 잔량**, 리셋 카운트다운을 PC에서 실시간 수집해 **모바일 대시보드**, **Android 상단 고정 알림바**, **iOS Live Activity**로 확인할 수 있는 셀프호스팅 오픈소스 프로젝트입니다.
+**Antigravity**와 **OpenAI Codex** 등 여러 Coding Agent의 **5시간 남은 잔량**, **일주일 남은 잔량**, **리셋 카운트다운**, **요금제 등급(`PRO` · `ULTRA` · `PLUS` · `FREE` 등) 자동 감지** 결과를 PC에서 실시간 수집해 **모바일 에이전트별 탭 대시보드** 및 **Android 상단 멀티 에이전트 고정 알림바**로 확인할 수 있는 셀프호스팅 오픈소스 프로젝트입니다.
 
-Monitor your real **5-hour remaining quota** and **weekly remaining quota** from Google Antigravity on your workstation, and view them remotely on your phone via either **Local LAN / Tailscale** or your own **Self-Hosted Firebase Spark (free) project**.
+Monitor real **5-hour & weekly remaining quotas** across multiple coding agents (**Google Antigravity** + **OpenAI Codex**, with automatic subscription tier detection like `PRO`, `ULTRA`, `PLUS`, `FREE`) on your workstation, and view them remotely on your phone via **Local LAN / Tailscale** or your own **Self-Hosted Firebase Spark (free) project**.
 
 ---
 
@@ -34,11 +34,12 @@ Monitor your real **5-hour remaining quota** and **weekly remaining quota** from
 ```text
 ┌──────────────────────────────────────────────────────────────────────┐
 │ Workstation (macOS / Linux)                                          │
-│  ├─ Antigravity CLI (`agy`) ──▶ statusLine JSON (5h & weekly %)      │
-│  ├─ Antigravity App / IDE   ──▶ hooks.json + transcript.jsonl        │
+│  ├─ Antigravity CLI/IDE ──▶ statusLine JSON + transcript.jsonl (PRO/ULTRA)
+│  ├─ OpenAI Codex        ──▶ ~/.codex/sessions/**/rollout-*.jsonl     │
+│  │                          (`rate_limits`, `plan_type`, credits)    │
 │  └─ Companion Bridge (`node bridge/src/index.mjs`, port 47821)       │
-│        ├─ GET /             Real-time Web Dashboard                  │
-│        ├─ GET /api/usage    Split 5h & Weekly JSON snapshot          │
+│        ├─ GET /             Multi-Agent Real-time Web Dashboard      │
+│        ├─ GET /api/usage    Unified `agents[]` JSON + tier auto-tag  │
 │        ├─ GET /api/stream   Server-Sent Events (SSE)                 │
 │        └─ CloudSyncManager  (Optional) Sync to YOUR Firebase         │
 └──────────────────────────┬──────────────────────────┬────────────────┘
@@ -46,16 +47,16 @@ Monitor your real **5-hour remaining quota** and **weekly remaining quota** from
                            │ (Zero cloud setup)       │ Firebase (LTE/5G)
 ┌──────────────────────────▼──────────────────────────▼────────────────┐
 │ Mobile App (`mobile/`, React Native + Expo Prebuild)                 │
-│  ├─ Split Dashboard: 5시간 남은 잔량 (%) & 일주일 남은 잔량 (%)      │
-│  ├─ Android: Pinned Ongoing Notification Bar + 20%/10% Low Alerts    │
+│  ├─ Multi-Agent Tabs: 전체 요약 / Antigravity / Codex + 등급 배지    │
+│  ├─ Android: Multi-Agent Notification Bar + 에이전트별 20%/10% 경고   │
 │  └─ iOS:     Dynamic Island & Lock Screen Live Activity templates    │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-### Quota Data Priority
-1. **`cli_quota` (Official Server Quota)**: Uses `agy` CLI `statusLine` payload (`quota.gemini-5h`, `quota.gemini-weekly`, `reset_time`, `plan_tier`). On macOS/Linux, the Bridge daemon refreshes `agy` automatically every 5 minutes without sending LLM prompts.
-2. **`calibrated`**: Manual baseline `%` calibration for App-only users (`transcript.jsonl` token delta subtracted from baseline).
-3. **`transcript_estimate`**: Rolling 5h/7d estimate from local `PLANNER_RESPONSE` token logs (`input + output + cache_read * 0.1`).
+### Supported Coding Agents & Auto Tier Detection
+1. **Antigravity (`cli_quota` → `calibrated` → `transcript_estimate`)**: Collects `agy` CLI `statusLine` (`gemini-5h`, `gemini-weekly`, `plan_tier`) with 5-minute background refresh on macOS/Linux (zero LLM prompt cost).
+2. **OpenAI Codex (`~/.codex`)**: Automatically detected when `~/.codex/sessions` or `~/.codex/auth.json` exists. Reads official `token_count.rate_limits` (`used_percent`, `window_minutes` 5h/7d split, `resets_at`, `credits`, `plan_type`) with JWT `chatgpt_plan_type` fallback (no token strings stored or transmitted).
+3. **Auto Plan-Tier Classification**: Normalizes `FREE`, `PLUS`, `PRO`, `ULTRA`, `ULTIMATE`, `TEAM`, `ENTERPRISE` badges automatically per agent.
 
 ---
 

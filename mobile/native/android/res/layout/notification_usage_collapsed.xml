@@ -20,18 +20,21 @@
             android:gravity="center_vertical">
 
             <TextView
+                android:id="@+id/collapsed_left_label"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="5시간 남음"
                 android:textColor="@color/notif_text_secondary"
                 android:textSize="11sp"
+                android:ellipsize="end"
                 android:maxLines="1" />
 
             <TextView
-                android:id="@+id/collapsed_5h_pct"
+                android:id="@+id/collapsed_left_pct"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
                 android:text="--%"
                 android:textColor="@color/notif_text_primary"
                 android:textSize="12sp"
@@ -40,7 +43,7 @@
         </LinearLayout>
 
         <ProgressBar
-            android:id="@+id/collapsed_bar_5h_ok"
+            android:id="@+id/collapsed_bar_left_ok"
             style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent"
             android:layout_height="6dp"
@@ -50,7 +53,7 @@
             android:progressDrawable="@drawable/usage_bar_ok" />
 
         <ProgressBar
-            android:id="@+id/collapsed_bar_5h_warn"
+            android:id="@+id/collapsed_bar_left_warn"
             style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent"
             android:layout_height="6dp"
@@ -61,7 +64,7 @@
             android:visibility="gone" />
 
         <ProgressBar
-            android:id="@+id/collapsed_bar_5h_crit"
+            android:id="@+id/collapsed_bar_left_crit"
             style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent"
             android:layout_height="6dp"
@@ -86,18 +89,21 @@
             android:gravity="center_vertical">
 
             <TextView
+                android:id="@+id/collapsed_right_label"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="주간 남음"
                 android:textColor="@color/notif_text_secondary"
                 android:textSize="11sp"
+                android:ellipsize="end"
                 android:maxLines="1" />
 
             <TextView
-                android:id="@+id/collapsed_weekly_pct"
+                android:id="@+id/collapsed_right_pct"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
                 android:text="--%"
                 android:textColor="@color/notif_text_primary"
                 android:textSize="12sp"
@@ -106,7 +112,7 @@
         </LinearLayout>
 
         <ProgressBar
-            android:id="@+id/collapsed_bar_weekly_ok"
+            android:id="@+id/collapsed_bar_right_ok"
             style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent"
             android:layout_height="6dp"
@@ -116,7 +122,7 @@
             android:progressDrawable="@drawable/usage_bar_ok" />
 
         <ProgressBar
-            android:id="@+id/collapsed_bar_weekly_warn"
+            android:id="@+id/collapsed_bar_right_warn"
             style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent"
             android:layout_height="6dp"
@@ -127,7 +133,7 @@
             android:visibility="gone" />
 
         <ProgressBar
-            android:id="@+id/collapsed_bar_weekly_crit"
+            android:id="@+id/collapsed_bar_right_crit"
             style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent"
             android:layout_height="6dp"

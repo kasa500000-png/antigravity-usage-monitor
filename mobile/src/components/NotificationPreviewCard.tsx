@@ -36,7 +36,9 @@ export function NotificationPreviewCard({
           <Text style={styles.subtitle}>
             {Platform.OS === 'ios'
               ? 'iOS Live Activity 및 임계치 알림 팝업'
-              : 'Android 상단 5시간·주간 분리 막대 알림바'}
+              : formatted?.isMultiAgent
+                ? 'Android 상단 멀티 에이전트 5h·주간 막대 알림바'
+                : 'Android 상단 5시간·주간 분리 막대 알림바'}
           </Text>
         </View>
         <Switch
@@ -54,57 +56,126 @@ export function NotificationPreviewCard({
         </View>
 
         {formatted ? (
-          <View style={styles.dualBarsWrap}>
-            <View style={styles.barGroup}>
-              <View style={styles.barLabelRow}>
-                <Text style={styles.barName}>5시간 남은 잔량</Text>
-                <View style={styles.barRight}>
-                  <Text style={[styles.barPct, { color: formatted.fiveHourAccentColor }]}>
-                    {formatted.fiveHourRemaining}%
-                  </Text>
-                  <Text style={styles.barReset}>리셋 {formatted.fiveHourResetText}</Text>
+          formatted.isMultiAgent ? (
+            <View style={styles.dualBarsWrap}>
+              {formatted.agents.map((agent) => (
+                <View key={agent.id} style={styles.multiAgentSection}>
+                  <View style={styles.barLabelRow}>
+                    <Text style={styles.agentMiniTitle}>
+                      {agent.name} · {agent.planTierLabel}
+                    </Text>
+                    <Text style={styles.barReset}>
+                      {agent.creditsLabel ? `${agent.activeModel} · ${agent.creditsLabel}` : agent.activeModel}
+                    </Text>
+                  </View>
+
+                  {agent.hasFiveHourQuota && agent.fiveHourRemaining !== null ? (
+                    <View style={styles.barGroup}>
+                      <View style={styles.barLabelRow}>
+                        <Text style={styles.barName}>5시간 남은 잔량</Text>
+                        <View style={styles.barRight}>
+                          <Text style={[styles.barPct, { color: agent.fiveHourAccentColor }]}>
+                            {agent.fiveHourRemaining}%
+                          </Text>
+                          <Text style={styles.barReset}>리셋 {agent.fiveHourResetText}</Text>
+                        </View>
+                      </View>
+                      <View style={styles.previewBarTrack}>
+                        <View
+                          style={[
+                            styles.previewBarFill,
+                            {
+                              width: `${agent.fiveHourRemaining}%`,
+                              backgroundColor: agent.fiveHourAccentColor,
+                            },
+                          ]}
+                        />
+                      </View>
+                    </View>
+                  ) : null}
+
+                  {agent.hasWeeklyQuota && agent.weeklyRemaining !== null ? (
+                    <View style={styles.barGroup}>
+                      <View style={styles.barLabelRow}>
+                        <Text style={styles.barName}>일주일 남은 잔량</Text>
+                        <View style={styles.barRight}>
+                          <Text style={[styles.barPct, { color: agent.weeklyAccentColor }]}>
+                            {agent.weeklyRemaining}%
+                          </Text>
+                          <Text style={styles.barReset}>리셋 {agent.weeklyResetText}</Text>
+                        </View>
+                      </View>
+                      <View style={styles.previewBarTrack}>
+                        <View
+                          style={[
+                            styles.previewBarFill,
+                            {
+                              width: `${agent.weeklyRemaining}%`,
+                              backgroundColor: agent.weeklyAccentColor,
+                            },
+                          ]}
+                        />
+                      </View>
+                    </View>
+                  ) : null}
+                </View>
+              ))}
+
+              <Text style={styles.previewFooter}>{formatted.body}</Text>
+            </View>
+          ) : (
+            <View style={styles.dualBarsWrap}>
+              <View style={styles.barGroup}>
+                <View style={styles.barLabelRow}>
+                  <Text style={styles.barName}>5시간 남은 잔량</Text>
+                  <View style={styles.barRight}>
+                    <Text style={[styles.barPct, { color: formatted.fiveHourAccentColor }]}>
+                      {formatted.fiveHourRemaining}%
+                    </Text>
+                    <Text style={styles.barReset}>리셋 {formatted.fiveHourResetText}</Text>
+                  </View>
+                </View>
+                <View style={styles.previewBarTrack}>
+                  <View
+                    style={[
+                      styles.previewBarFill,
+                      {
+                        width: `${formatted.fiveHourRemaining}%`,
+                        backgroundColor: formatted.fiveHourAccentColor,
+                      },
+                    ]}
+                  />
                 </View>
               </View>
-              <View style={styles.previewBarTrack}>
-                <View
-                  style={[
-                    styles.previewBarFill,
-                    {
-                      width: `${formatted.fiveHourRemaining}%`,
-                      backgroundColor: formatted.fiveHourAccentColor,
-                    },
-                  ]}
-                />
-              </View>
-            </View>
 
-            <View style={styles.barGroup}>
-              <View style={styles.barLabelRow}>
-                <Text style={styles.barName}>일주일 남은 잔량</Text>
-                <View style={styles.barRight}>
-                  <Text style={[styles.barPct, { color: formatted.weeklyAccentColor }]}>
-                    {formatted.weeklyRemaining}%
-                  </Text>
-                  <Text style={styles.barReset}>리셋 {formatted.weeklyResetText}</Text>
+              <View style={styles.barGroup}>
+                <View style={styles.barLabelRow}>
+                  <Text style={styles.barName}>일주일 남은 잔량</Text>
+                  <View style={styles.barRight}>
+                    <Text style={[styles.barPct, { color: formatted.weeklyAccentColor }]}>
+                      {formatted.weeklyRemaining}%
+                    </Text>
+                    <Text style={styles.barReset}>리셋 {formatted.weeklyResetText}</Text>
+                  </View>
+                </View>
+                <View style={styles.previewBarTrack}>
+                  <View
+                    style={[
+                      styles.previewBarFill,
+                      {
+                        width: `${formatted.weeklyRemaining}%`,
+                        backgroundColor: formatted.weeklyAccentColor,
+                      },
+                    ]}
+                  />
                 </View>
               </View>
-              <View style={styles.previewBarTrack}>
-                <View
-                  style={[
-                    styles.previewBarFill,
-                    {
-                      width: `${formatted.weeklyRemaining}%`,
-                      backgroundColor: formatted.weeklyAccentColor,
-                    },
-                  ]}
-                />
-              </View>
-            </View>
 
-            <Text style={styles.previewFooter}>
-              {formatted.activeModel} · {formatted.sourceLabel}
-            </Text>
-          </View>
+              <Text style={styles.previewFooter}>
+                {formatted.activeModel} · {formatted.sourceLabel}
+              </Text>
+            </View>
+          )
         ) : (
           <View style={styles.emptyPreview}>
             <Text style={styles.previewTitle}>Antigravity 데이터 대기 중...</Text>
@@ -210,6 +281,17 @@ const styles = StyleSheet.create({
   },
   dualBarsWrap: {
     gap: 9,
+  },
+  multiAgentSection: {
+    gap: 6,
+    paddingBottom: 6,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: '#1E293B',
+  },
+  agentMiniTitle: {
+    color: '#93C5FD',
+    fontSize: 11.5,
+    fontWeight: '800',
   },
   barGroup: {
     gap: 4,

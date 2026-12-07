@@ -243,6 +243,15 @@ export class CloudSyncManager {
       activeModel: snapshot.activeModel,
       planTier: snapshot.planTier,
       lastHookAt: snapshot.lastHookEvent?.receivedAt || null,
+      agents: (snapshot.agents || []).map((a) => ({
+        id: a.id,
+        planTier: a.planTier,
+        remainingPercent: a.remainingPercent,
+        fh: a.fiveHour?.remainingPercent ?? null,
+        wk: a.weekly?.remainingPercent ?? null,
+        activeModel: a.activeModel,
+        lastActivityAt: a.lastActivityAt || null,
+      })),
     });
 
     const elapsed = now - this.lastPushMs;

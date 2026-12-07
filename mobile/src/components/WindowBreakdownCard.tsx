@@ -1,9 +1,10 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import type { UsageSnapshot } from '../types/usage';
+import type { AgentUsageSnapshot, UsageSnapshot } from '../types/usage';
 
 interface Props {
   snapshot: UsageSnapshot | null;
+  agent?: AgentUsageSnapshot | null;
 }
 
 function formatCompactTokens(tokens: number): string {
@@ -16,41 +17,44 @@ function formatCompactTokens(tokens: number): string {
   return String(tokens);
 }
 
-export function WindowBreakdownCard({ snapshot }: Props) {
-  if (!snapshot) {
+export function WindowBreakdownCard({ snapshot, agent }: Props) {
+  const target = agent || snapshot;
+  if (!target) {
     return null;
   }
 
   return (
     <View style={styles.card}>
-      <Text style={styles.title}>기간별 토큰 및 모델 사용 내역</Text>
+      <Text style={styles.title}>
+        {agent ? `${agent.name} · ` : ''}기간별 토큰 및 모델 사용 내역
+      </Text>
 
       <View style={styles.row}>
         <View style={styles.box}>
           <Text style={styles.boxLabel}>최근 5시간</Text>
-          <Text style={styles.boxValue}>{formatCompactTokens(snapshot.fiveHour.weightedTokens)}</Text>
-          <Text style={styles.boxSub}>{snapshot.fiveHour.invocations}회 호출</Text>
+          <Text style={styles.boxValue}>{formatCompactTokens(target.fiveHour.weightedTokens)}</Text>
+          <Text style={styles.boxSub}>{target.fiveHour.invocations}회 호출</Text>
         </View>
         <View style={styles.box}>
           <Text style={styles.boxLabel}>오늘</Text>
-          <Text style={styles.boxValue}>{formatCompactTokens(snapshot.today.weightedTokens)}</Text>
-          <Text style={styles.boxSub}>{snapshot.today.invocations}회 호출</Text>
+          <Text style={styles.boxValue}>{formatCompactTokens(target.today.weightedTokens)}</Text>
+          <Text style={styles.boxSub}>{target.today.invocations}회 호출</Text>
         </View>
         <View style={styles.box}>
           <Text style={styles.boxLabel}>최근 7일</Text>
-          <Text style={styles.boxValue}>{formatCompactTokens(snapshot.weekly.weightedTokens)}</Text>
-          <Text style={styles.boxSub}>{snapshot.weekly.invocations}회 호출</Text>
+          <Text style={styles.boxValue}>{formatCompactTokens(target.weekly.weightedTokens)}</Text>
+          <Text style={styles.boxSub}>{target.weekly.invocations}회 호출</Text>
         </View>
       </View>
 
       <Text style={styles.sectionTitle}>5시간 모델별 비중</Text>
-      {snapshot.fiveHour.byModel.length === 0 ? (
+      {target.fiveHour.byModel.length === 0 ? (
         <Text style={styles.emptyText}>최근 5시간 내 모델 호출 기록이 없습니다.</Text>
       ) : (
-        snapshot.fiveHour.byModel.slice(0, 5).map((entry) => {
+        target.fiveHour.byModel.slice(0, 5).map((entry) => {
           const share =
-            snapshot.fiveHour.weightedTokens > 0
-              ? Math.round((entry.weightedTokens / snapshot.fiveHour.weightedTokens) * 100)
+            target.fiveHour.weightedTokens > 0
+              ? Math.round((entry.weightedTokens / target.fiveHour.weightedTokens) * 100)
               : 0;
           return (
             <View key={entry.model} style={styles.modelItem}>

@@ -11,6 +11,7 @@ interface DualUsageNativeModule {
     activeModel: string,
     sourceLabel: string
   ) => Promise<boolean>;
+  showMultiAgentUsageNotification?: (payloadJson: string) => Promise<boolean>;
   cancelDualUsageNotification: () => Promise<boolean>;
 }
 
@@ -174,14 +175,25 @@ export async function showOrUpdateOngoingNotification(
         // ignore cleanup of legacy ongoing bar
       }
     }
-    await nativeDual.showDualUsageNotification(
-      formatted.fiveHourRemaining,
-      formatted.fiveHourResetText,
-      formatted.weeklyRemaining,
-      formatted.weeklyResetText,
-      formatted.activeModel,
-      formatted.sourceLabel
-    );
+    if (typeof nativeDual.showMultiAgentUsageNotification === 'function') {
+      await nativeDual.showMultiAgentUsageNotification(
+        JSON.stringify({
+          title: formatted.title,
+          body: formatted.body,
+          minRemaining: formatted.progressCurrent,
+          agents: formatted.agents,
+        })
+      );
+    } else {
+      await nativeDual.showDualUsageNotification(
+        formatted.fiveHourRemaining,
+        formatted.fiveHourResetText,
+        formatted.weeklyRemaining,
+        formatted.weeklyResetText,
+        formatted.activeModel,
+        formatted.sourceLabel
+      );
+    }
     return true;
   }
 

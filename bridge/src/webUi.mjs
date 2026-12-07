@@ -9,6 +9,7 @@ export function renderWebUiHtml() {
     :root {
       --bg: #0b0f17;
       --card: #131a26;
+      --panel: #0f1520;
       --border: #232d40;
       --text: #e8eef8;
       --muted: #8b98b0;
@@ -25,7 +26,7 @@ export function renderWebUiHtml() {
       color: var(--text);
       padding: 20px 16px 40px;
     }
-    .container { max-width: 760px; margin: 0 auto; display: grid; gap: 16px; }
+    .container { max-width: 820px; margin: 0 auto; display: grid; gap: 16px; }
     .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
     h1 { font-size: 20px; margin: 0; }
     .badge {
@@ -35,6 +36,40 @@ export function renderWebUiHtml() {
       background: #1d283b;
       color: var(--accent);
       border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tier-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid currentColor;
+      letter-spacing: 0.03em;
+    }
+    .agent-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .agent-tab {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .agent-tab.active {
+      background: #1d4ed8;
+      border-color: #2563eb;
+      color: #ffffff;
     }
     .card {
       background: var(--card);
@@ -42,15 +77,41 @@ export function renderWebUiHtml() {
       border-radius: 14px;
       padding: 16px;
     }
-    .big-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
-    .big-pct { font-size: 36px; font-weight: 700; }
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 12px;
+    }
+    .agent-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      cursor: pointer;
+      transition: border-color 0.2s ease;
+    }
+    .agent-card:hover { border-color: #3b82f6; }
+    .split-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .split-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .big-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; gap: 8px; }
+    .big-pct { font-size: 32px; font-weight: 800; }
     .muted { color: var(--muted); font-size: 13px; }
     .bar-bg {
-      height: 12px;
+      height: 10px;
       background: #1e293b;
       border-radius: 999px;
       overflow: hidden;
-      margin: 8px 0 12px;
+      margin: 8px 0 8px;
     }
     .bar-fill {
       height: 100%;
@@ -58,7 +119,7 @@ export function renderWebUiHtml() {
       transition: width 0.3s ease, background 0.3s ease;
     }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-    .metric { background: #0f1520; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .metric { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
     .metric-label { font-size: 12px; color: var(--muted); }
     .metric-value { font-size: 17px; font-weight: 600; margin-top: 4px; }
     .notif-preview {
@@ -66,13 +127,15 @@ export function renderWebUiHtml() {
       border: 1px solid #2d3a52;
       border-radius: 12px;
       padding: 12px 14px;
+      display: grid;
+      gap: 8px;
     }
-    .notif-top { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-    .notif-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
-    .notif-body { font-size: 13px; color: #cbd5e1; margin-bottom: 8px; }
+    .notif-top { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+    .notif-title { font-size: 14px; font-weight: 600; }
+    .notif-body { font-size: 13px; color: #cbd5e1; }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     input, select, button {
-      background: #0f1520;
+      background: var(--panel);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -89,43 +152,27 @@ export function renderWebUiHtml() {
     table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
     th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--border); }
     th { color: var(--muted); font-weight: 500; }
-    code { background: #0f1520; padding: 2px 6px; border-radius: 6px; font-size: 12px; }
+    code { background: var(--panel); padding: 2px 6px; border-radius: 6px; font-size: 12px; }
   </style>
 </head>
 <body>
   <div class="container">
     <div class="header">
-      <h1>Antigravity Usage Monitor</h1>
+      <h1>Coding Agent Usage Monitor</h1>
       <span id="connBadge" class="badge">연결 중...</span>
     </div>
 
-    <div class="card">
-      <div class="big-row">
-        <div>
-          <div class="muted">남은 사용량 (5시간 기준)</div>
-          <div class="big-pct" id="remainPct">--%</div>
-        </div>
-        <div style="text-align:right">
-          <div class="badge" id="sourceBadge">-</div>
-          <div class="muted" style="margin-top:6px" id="resetText">리셋: -</div>
-        </div>
-      </div>
-      <div class="bar-bg"><div id="mainBar" class="bar-fill" style="width:0%"></div></div>
-      <div class="grid">
-        <div class="metric"><div class="metric-label">사용 비율</div><div class="metric-value" id="usedPct">--%</div></div>
-        <div class="metric"><div class="metric-label">5시간 호출</div><div class="metric-value" id="calls5h">-</div></div>
-        <div class="metric"><div class="metric-label">주간 사용 추정</div><div class="metric-value" id="weeklyPct">--%</div></div>
-        <div class="metric"><div class="metric-label">활성 모델</div><div class="metric-value" id="activeModel">-</div></div>
-      </div>
-    </div>
+    <div id="agentTabs" class="agent-tabs"></div>
+
+    <div id="usageSection"></div>
 
     <div class="card">
       <div class="muted" style="margin-bottom:8px">Android 상단 알림바 미리보기</div>
       <div class="notif-preview">
-        <div class="notif-top"><span>Antigravity Usage</span><span id="notifStatus">LIVE</span></div>
+        <div class="notif-top"><span>Antigravity Usage Monitor</span><span id="notifStatus">LIVE</span></div>
         <div class="notif-title" id="notifTitle">-</div>
         <div class="notif-body" id="notifBody">-</div>
-        <div class="bar-bg" style="height:8px;margin:4px 0 0"><div id="notifBar" class="bar-fill" style="width:0%"></div></div>
+        <div id="notifBars"></div>
       </div>
     </div>
 
@@ -145,8 +192,8 @@ export function renderWebUiHtml() {
       </div>
     </div>
 
-    <div class="card">
-      <div class="muted" style="margin-bottom:8px">App 사용량 기준치 보정 (Settings에서 본 남은 % 입력)</div>
+    <div id="calibrationCard" class="card">
+      <div class="muted" style="margin-bottom:8px">Antigravity App 사용량 기준치 보정 (Settings에서 본 남은 % 입력)</div>
       <div class="row">
         <select id="planTier">
           <option value="free">Free / AI Plus</option>
@@ -161,7 +208,7 @@ export function renderWebUiHtml() {
     </div>
 
     <div class="card">
-      <div class="muted">최근 5시간 모델별 사용량</div>
+      <div class="muted" id="modelTableTitle">최근 5시간 모델별 사용량</div>
       <table>
         <thead><tr><th>모델</th><th>호출</th><th>가중 토큰</th></tr></thead>
         <tbody id="modelRows"></tbody>
@@ -171,31 +218,191 @@ export function renderWebUiHtml() {
 
   <script>
     const fmtNum = (n) => Number(n || 0).toLocaleString('ko-KR');
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
     const colorByStatus = (status) => status === 'critical' ? '#ef4444' : status === 'warning' ? '#f59e0b' : '#22c55e';
+    const colorByRemain = (pct) => {
+      if (pct === null || pct === undefined || Number.isNaN(Number(pct))) return '#64748b';
+      const n = Number(pct);
+      return n <= 10 ? '#ef4444' : n <= 20 ? '#f59e0b' : '#22c55e';
+    };
+    const colorByTier = (tier) => {
+      const t = String(tier || '').toLowerCase();
+      if (t === 'ultra' || t === 'ultimate' || t === 'max') return '#a855f7';
+      if (t === 'pro') return '#38bdf8';
+      if (t === 'plus') return '#22c55e';
+      if (t === 'team' || t === 'enterprise' || t === 'business') return '#f59e0b';
+      return '#94a3b8';
+    };
+
+    let latestUsage = null;
+    let selectedAgentId = null;
+
+    function getAgents(u) {
+      if (u && Array.isArray(u.agents) && u.agents.length > 0) return u.agents;
+      if (!u) return [];
+      return [{
+        id: 'antigravity',
+        name: 'Antigravity',
+        shortName: 'AGY',
+        sourceLabel: u.sourceLabel,
+        planTier: u.planTier,
+        planTierLabel: String(u.planTier || 'pro').toUpperCase(),
+        hasFiveHourQuota: true,
+        hasWeeklyQuota: true,
+        remainingPercent: u.remainingPercent,
+        usedPercent: u.usedPercent,
+        statusLevel: u.statusLevel,
+        activeModel: u.activeModel,
+        fiveHour: u.fiveHour,
+        weekly: u.weekly,
+        today: u.today,
+      }];
+    }
+
+    function selectAgent(id) {
+      selectedAgentId = id;
+      if (latestUsage) renderUsage(latestUsage);
+    }
+
+    function renderMiniBar(label, pct, resetText) {
+      if (pct === null || pct === undefined) return '';
+      const rounded = Math.round(Number(pct));
+      const color = colorByRemain(rounded);
+      return '<div style="margin-top:8px">' +
+        '<div style="display:flex;justify-content:space-between;font-size:12px">' +
+          '<span style="color:#cbd5e1;font-weight:600">' + esc(label) + '</span>' +
+          '<span><strong style="color:' + color + '">' + rounded + '%</strong> <span class="muted">· ' + esc(resetText || '-') + '</span></span>' +
+        '</div>' +
+        '<div class="bar-bg" style="height:8px;margin:5px 0 0"><div class="bar-fill" style="width:' + rounded + '%;background:' + color + '"></div></div>' +
+      '</div>';
+    }
+
+    function renderOverview(agents) {
+      return '<div class="card"><div class="muted" style="margin-bottom:10px">감지된 Coding Agent (' + agents.length + '개) · 카드를 클릭하면 상세 내역을 봅니다</div>' +
+        '<div class="overview-grid">' +
+        agents.map((a) => {
+          const tierColor = colorByTier(a.planTier);
+          const fhHtml = a.hasFiveHourQuota ? renderMiniBar('5시간 남은 잔량', a.fiveHour?.remainingPercent, a.fiveHour?.resetText) : '';
+          const wkHtml = a.hasWeeklyQuota ? renderMiniBar('일주일 남은 잔량', a.weekly?.remainingPercent, a.weekly?.resetText) : '';
+          const creditHtml = a.credits?.balance !== null && a.credits?.balance !== undefined
+            ? '<span class="badge" style="font-size:11px">크레딧 ' + fmtNum(a.credits.balance) + '</span>'
+            : '';
+          return '<div class="agent-card" onclick="selectAgent(\\'' + esc(a.id) + '\\')">' +
+            '<div class="big-row" style="margin-bottom:4px">' +
+              '<div style="display:flex;align-items:center;gap:8px">' +
+                '<strong style="font-size:16px">' + esc(a.name) + '</strong>' +
+                '<span class="tier-badge" style="color:' + tierColor + '">' + esc(a.planTierLabel || 'AUTO') + '</span>' +
+              '</div>' +
+              '<span class="badge" style="font-size:11px">' + esc(a.sourceLabel) + '</span>' +
+            '</div>' +
+            fhHtml + wkHtml +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:6px">' +
+              '<span class="muted">활성 모델: <strong style="color:#e2e8f0">' + esc(a.activeModel) + '</strong></span>' +
+              creditHtml +
+            '</div>' +
+          '</div>';
+        }).join('') +
+        '</div></div>';
+    }
+
+    function renderAgentDetail(a) {
+      const tierColor = colorByTier(a.planTier);
+      const fhRemain = a.hasFiveHourQuota && a.fiveHour?.remainingPercent !== null ? Math.round(a.fiveHour.remainingPercent) : null;
+      const wkRemain = a.hasWeeklyQuota && a.weekly?.remainingPercent !== null ? Math.round(a.weekly.remainingPercent) : null;
+
+      const leftPanel = fhRemain !== null
+        ? '<div class="split-panel">' +
+            '<div class="muted">5시간 남은 잔량</div>' +
+            '<div class="big-pct" style="color:' + colorByRemain(fhRemain) + '">' + fhRemain + '%</div>' +
+            '<div class="bar-bg"><div class="bar-fill" style="width:' + fhRemain + '%;background:' + colorByRemain(fhRemain) + '"></div></div>' +
+            '<div class="muted">사용 ' + Math.round(a.fiveHour.usedPercent || 0) + '% · 리셋 ' + esc(a.fiveHour.resetText) + '</div>' +
+          '</div>'
+        : '<div class="split-panel">' +
+            '<div class="muted">요금제 윈도우</div>' +
+            '<div style="font-size:20px;font-weight:700;margin:8px 0">' + esc(a.planTierLabel) + ' · 주간 쿼터</div>' +
+            '<div class="muted">' + (a.credits?.balance !== null && a.credits?.balance !== undefined ? ('잔여 크레딧: ' + fmtNum(a.credits.balance)) : '서버에서 주간 통합 한도를 제공합니다.') + '</div>' +
+          '</div>';
+
+      const rightPanel = wkRemain !== null
+        ? '<div class="split-panel">' +
+            '<div class="muted">일주일 남은 잔량</div>' +
+            '<div class="big-pct" style="color:' + colorByRemain(wkRemain) + '">' + wkRemain + '%</div>' +
+            '<div class="bar-bg"><div class="bar-fill" style="width:' + wkRemain + '%;background:' + colorByRemain(wkRemain) + '"></div></div>' +
+            '<div class="muted">사용 ' + Math.round(a.weekly.usedPercent || 0) + '% · 리셋 ' + esc(a.weekly.resetText) + '</div>' +
+          '</div>'
+        : '';
+
+      return '<div class="card">' +
+        '<div class="big-row">' +
+          '<div style="display:flex;align-items:center;gap:8px">' +
+            '<strong style="font-size:18px">' + esc(a.name) + '</strong>' +
+            '<span class="tier-badge" style="color:' + tierColor + '">' + esc(a.planTierLabel || 'AUTO') + '</span>' +
+          '</div>' +
+          '<span class="badge">' + esc(a.sourceLabel) + '</span>' +
+        '</div>' +
+        '<div class="split-grid">' + leftPanel + rightPanel + '</div>' +
+        '<div class="grid">' +
+          '<div class="metric"><div class="metric-label">5시간 호출</div><div class="metric-value">' + fmtNum(a.fiveHour?.invocations) + '회</div></div>' +
+          '<div class="metric"><div class="metric-label">주간 호출</div><div class="metric-value">' + fmtNum(a.weekly?.invocations) + '회</div></div>' +
+          '<div class="metric"><div class="metric-label">활성 모델</div><div class="metric-value">' + esc(a.activeModel) + '</div></div>' +
+        '</div>' +
+      '</div>';
+    }
 
     function renderUsage(u) {
-      document.getElementById('remainPct').textContent = u.remainingPercent + '%';
-      document.getElementById('usedPct').textContent = u.usedPercent + '%';
-      document.getElementById('sourceBadge').textContent = u.sourceLabel + ' · ' + String(u.planTier || 'pro').toUpperCase();
-      document.getElementById('resetText').textContent = '리셋: ' + u.resetText;
-      document.getElementById('calls5h').textContent = fmtNum(u.fiveHour.invocations) + '회';
-      document.getElementById('weeklyPct').textContent = u.weekly.usedPercent + '%';
-      document.getElementById('activeModel').textContent = u.activeModel;
+      latestUsage = u;
+      const agents = getAgents(u);
+      if (selectedAgentId === null) {
+        selectedAgentId = agents.length > 1 ? 'all' : (agents[0]?.id || 'antigravity');
+      } else if (selectedAgentId !== 'all' && !agents.some((a) => a.id === selectedAgentId)) {
+        selectedAgentId = agents.length > 1 ? 'all' : (agents[0]?.id || 'antigravity');
+      }
 
-      const color = colorByStatus(u.statusLevel);
-      const mainBar = document.getElementById('mainBar');
-      mainBar.style.width = u.usedPercent + '%';
-      mainBar.style.background = color;
+      const tabsEl = document.getElementById('agentTabs');
+      if (agents.length > 1) {
+        const allTab = '<button class="agent-tab ' + (selectedAgentId === 'all' ? 'active' : '') + '" onclick="selectAgent(\\'all\\')">전체 보기 (' + agents.length + ')</button>';
+        const eachTabs = agents.map((a) =>
+          '<button class="agent-tab ' + (selectedAgentId === a.id ? 'active' : '') + '" onclick="selectAgent(\\'' + esc(a.id) + '\\')">' +
+            esc(a.name) + ' <span class="tier-badge" style="color:' + (selectedAgentId === a.id ? '#fff' : colorByTier(a.planTier)) + '">' + esc(a.planTierLabel) + '</span>' +
+          '</button>'
+        ).join('');
+        tabsEl.innerHTML = allTab + eachTabs;
+      } else if (agents.length === 1) {
+        const a = agents[0];
+        tabsEl.innerHTML = '<span class="badge">' + esc(a.name) + ' · 등급 자동감지: <strong>' + esc(a.planTierLabel) + '</strong></span>';
+      } else {
+        tabsEl.innerHTML = '';
+      }
+
+      const focusedAgent = selectedAgentId === 'all' ? agents[0] : agents.find((a) => a.id === selectedAgentId) || agents[0];
+      const sectionEl = document.getElementById('usageSection');
+      if (selectedAgentId === 'all' && agents.length > 1) {
+        sectionEl.innerHTML = renderOverview(agents);
+      } else if (focusedAgent) {
+        sectionEl.innerHTML = renderAgentDetail(focusedAgent);
+      }
 
       document.getElementById('notifTitle').textContent = u.notification.title;
       document.getElementById('notifBody').textContent = u.notification.body;
-      const notifBar = document.getElementById('notifBar');
-      notifBar.style.width = u.notification.progressCurrent + '%';
-      notifBar.style.background = color;
+      const notifBarsEl = document.getElementById('notifBars');
+      if (agents.length > 1) {
+        notifBarsEl.innerHTML = agents.map((a) => {
+          const pct = Math.round(a.remainingPercent);
+          return renderMiniBar(a.name + ' (' + a.planTierLabel + ')', pct, a.resetText);
+        }).join('');
+      } else {
+        const color = colorByStatus(u.statusLevel);
+        notifBarsEl.innerHTML = '<div class="bar-bg" style="height:8px;margin:4px 0 0"><div class="bar-fill" style="width:' + u.notification.progressCurrent + '%;background:' + color + '"></div></div>';
+      }
 
-      const tbody = document.getElementById('modelRows');
-      tbody.innerHTML = (u.fiveHour.byModel || []).map((m) =>
-        '<tr><td>' + m.model + '</td><td>' + m.invocations + '</td><td>' + fmtNum(m.weightedTokens) + '</td></tr>'
+      const calCard = document.getElementById('calibrationCard');
+      calCard.style.display = focusedAgent && focusedAgent.id !== 'antigravity' ? 'none' : 'block';
+
+      const tableAgent = focusedAgent || u;
+      document.getElementById('modelTableTitle').textContent = (focusedAgent ? focusedAgent.name + ' · ' : '') + '최근 5시간 모델별 사용량';
+      const byModel = (tableAgent.fiveHour && tableAgent.fiveHour.byModel) || [];
+      document.getElementById('modelRows').innerHTML = byModel.map((m) =>
+        '<tr><td>' + esc(m.model) + '</td><td>' + m.invocations + '</td><td>' + fmtNum(m.weightedTokens) + '</td></tr>'
       ).join('') || '<tr><td colspan="3" class="muted">최근 5시간 기록이 없습니다.</td></tr>';
     }
 

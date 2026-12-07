@@ -26,7 +26,10 @@ import {
   saveMobileSettings,
 } from '../services/storage';
 import type { CloudAccountSession, ConnectionMode, MobileSettings, PlanTier, UsageSnapshot } from '../types/usage';
-import { createInitialAlertState, evaluateThresholdAlerts } from '../utils/notificationFormatter';
+import {
+  createInitialMultiAgentAlertState,
+  evaluateMultiAgentThresholdAlerts,
+} from '../utils/notificationFormatter';
 
 export interface UsageMonitorState {
   settings: MobileSettings;
@@ -74,7 +77,7 @@ export function useUsageMonitor(): UsageMonitorState {
   const signingInRef = useRef(false);
   const permissionPromptedRef = useRef(false);
   const authErrorRef = useRef<string | null>(null);
-  const alertStateRef = useRef(createInitialAlertState());
+  const alertStateRef = useRef(createInitialMultiAgentAlertState());
 
   const syncDeviceNotifications = useCallback(async (nextSnapshot: UsageSnapshot, currentSettings: MobileSettings) => {
     if (currentSettings.ongoingBarEnabled && Platform.OS === 'android') {
@@ -86,7 +89,7 @@ export function useUsageMonitor(): UsageMonitorState {
     }
 
     if (currentSettings.lowQuotaAlertsEnabled) {
-      const decision = evaluateThresholdAlerts(
+      const decision = evaluateMultiAgentThresholdAlerts(
         nextSnapshot,
         currentSettings.alertThresholds,
         alertStateRef.current

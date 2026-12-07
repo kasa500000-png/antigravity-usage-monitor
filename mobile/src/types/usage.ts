@@ -1,5 +1,6 @@
 export type PlanTier = 'free' | 'pro' | 'ultra';
-export type UsageSource = 'cli_quota' | 'calibrated' | 'transcript_estimate';
+export type PlanTierDetectedBy = 'official' | 'auth' | 'config';
+export type UsageSource = 'cli_quota' | 'session_rate_limit' | 'calibrated' | 'transcript_estimate';
 export type StatusLevel = 'ok' | 'warning' | 'critical';
 export type ConnectionMode = 'cloud' | 'local';
 
@@ -36,12 +37,55 @@ export interface WindowUsage {
   latestEventAt: string | null;
   byModel: ModelUsageEntry[];
   budgetTokens?: number;
-  usedPercent?: number;
-  remainingPercent?: number;
+  usedPercent?: number | null;
+  remainingPercent?: number | null;
   resetAt?: string | null;
   resetInSeconds?: number | null;
   resetText?: string;
   bucketId?: string | null;
+}
+
+export interface AgentCreditsInfo {
+  hasCredits: boolean;
+  unlimited: boolean;
+  balance: number | null;
+}
+
+export interface QuotaBucketSummary {
+  bucketId: string;
+  remainingPercent: number;
+  usedPercent: number;
+  resetTime: string | null;
+  resetInSeconds: number | null;
+}
+
+export interface AgentUsageSnapshot {
+  id: string;
+  name: string;
+  shortName: string;
+  accentColor?: string;
+  detected: boolean;
+  source: UsageSource;
+  sourceLabel: string;
+  planTier: string;
+  planTierLabel: string;
+  planTierDetectedBy: PlanTierDetectedBy;
+  hasFiveHourQuota: boolean;
+  hasWeeklyQuota: boolean;
+  remainingPercent: number;
+  usedPercent: number;
+  primaryBucketId: string | null;
+  resetAt: string | null;
+  resetInSeconds: number | null;
+  resetText: string;
+  statusLevel: StatusLevel;
+  activeModel: string;
+  credits?: AgentCreditsInfo | null;
+  lastActivityAt?: string | null;
+  buckets: QuotaBucketSummary[];
+  fiveHour: WindowUsage;
+  weekly: WindowUsage;
+  today: WindowUsage;
 }
 
 export interface NotificationPayload {
@@ -58,6 +102,8 @@ export interface UsageSnapshot {
   source: UsageSource;
   sourceLabel: string;
   planTier: string;
+  planTierLabel?: string;
+  planTierDetectedBy?: PlanTierDetectedBy;
   usedPercent: number;
   remainingPercent: number;
   primaryBucketId: string | null;
@@ -75,18 +121,14 @@ export interface UsageSnapshot {
     budgetTokens: number;
   };
   today: WindowUsage;
+  agentCount?: number;
+  agents?: AgentUsageSnapshot[];
   cliQuota: {
     receivedAt: string;
     planTier: string | null;
     email: string | null;
     model: string | null;
-    buckets: Array<{
-      bucketId: string;
-      remainingPercent: number;
-      usedPercent: number;
-      resetTime: string | null;
-      resetInSeconds: number | null;
-    }>;
+    buckets: QuotaBucketSummary[];
   } | null;
   lastHookEvent: {
     eventName: string;
@@ -97,6 +139,7 @@ export interface UsageSnapshot {
   scanMeta: {
     transcriptFilesCount: number;
     totalRecordsScanned: number;
+    codexSessionFilesCount?: number;
   };
   notification: NotificationPayload;
 }

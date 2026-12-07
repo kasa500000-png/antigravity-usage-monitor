@@ -12,6 +12,8 @@ function AppShell() {
   const [activeTab, setActiveTab] = useState<TabKey>('dashboard');
   const monitor = useUsageMonitor();
 
+  const agentCount = monitor.snapshot?.agents?.length ?? 0;
+  const headerTitle = agentCount > 1 ? `Agent Usage (${agentCount})` : 'Antigravity Usage';
   const headerStatusText =
     monitor.cloudSession?.email ||
     (monitor.settings.connectionMode === 'local' ? '로컬 브릿지' : '로그인 필요');
@@ -29,7 +31,7 @@ function AppShell() {
                 <View style={styles.brandCore} />
               </View>
               <Text style={styles.headerTitle} numberOfLines={1}>
-                Antigravity Usage
+                {headerTitle}
               </Text>
             </View>
             <View style={styles.accountBadge}>

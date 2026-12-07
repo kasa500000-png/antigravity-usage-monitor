@@ -133,4 +133,67 @@ test('buildUsageSnapshot applies calibration delta for App users and marks criti
   assert.equal(snap.remainingPercent, 8);
   assert.equal(snap.usedPercent, 92);
   assert.equal(snap.statusLevel, 'critical');
+  assert.equal(snap.agentCount, 1);
+  assert.equal(snap.agents[0].id, 'antigravity');
+  assert.equal(snap.agents[0].planTierLabel, 'PRO');
+});
+
+test('buildUsageSnapshot combines Antigravity ULTRA and Codex PRO into multi-agent snapshot', () => {
+  const nowMs = Date.parse('2026-12-07T06:00:00Z');
+  const config = createDefaultConfig('/tmp/unused');
+  const scanResult = {
+    transcriptFilesCount: 1,
+    totalRecordsScanned: 1,
+    lastEvent: { conversationId: 'c1', model: 'gemini-4-neon-high', at: '2026-12-07T05:30:00Z' },
+    fiveHour: { invocations: 5, weightedTokens: 10_000, byModel: [] },
+    weekly: { invocations: 25, weightedTokens: 50_000, byModel: [] },
+    today: { invocations: 5, weightedTokens: 10_000, byModel: [] },
+    records: [],
+  };
+  const cliState = {
+    receivedAt: '2026-12-07T05:55:00Z',
+    payload: {
+      plan_tier: 'Google AI Ultra',
+      model: { display_name: 'Gemini 4 Neon' },
+      quota: {
+        'gemini-5h': { remaining_fraction: 0.72, reset_time: '2026-12-07T09:00:00Z' },
+        'gemini-weekly': { remaining_fraction: 0.41, reset_time: '2026-12-12T06:00:00Z' },
+      },
+    },
+  };
+  const codexScan = {
+    detected: true,
+    sessionFilesCount: 3,
+    planType: 'pro',
+    planTierDetectedBy: 'official',
+    hasRateLimit: true,
+    fiveHourLimit: null,
+    weeklyLimit: {
+      windowMinutes: 10080,
+      usedPercent: 90,
+      remainingPercent: 10,
+      resetAt: '2026-12-10T06:00:00Z',
+      resetInSeconds: 3 * 86400,
+      resetText: '3일 후',
+    },
+    credits: { hasCredits: true, unlimited: false, balance: 594.93 },
+    activeModel: 'gpt-6.2-astra',
+    lastActivityAt: '2026-12-07T05:45:00Z',
+    fiveHour: { invocations: 2, weightedTokens: 4000, byModel: [] },
+    today: { invocations: 2, weightedTokens: 4000, byModel: [] },
+    weekly: { invocations: 18, weightedTokens: 80_000, byModel: [] },
+  };
+
+  const snap = buildUsageSnapshot({ config, scanResult, cliState, codexScan, nowMs });
+  assert.equal(snap.agentCount, 2);
+  assert.equal(snap.agents.length, 2);
+  assert.equal(snap.agents[0].id, 'antigravity');
+  assert.equal(snap.agents[0].planTierLabel, 'ULTRA');
+  assert.equal(snap.agents[1].id, 'codex');
+  assert.equal(snap.agents[1].planTierLabel, 'PRO');
+  assert.equal(snap.agents[1].hasFiveHourQuota, false);
+  assert.equal(snap.agents[1].weekly.remainingPercent, 10);
+  assert.equal(snap.notification.title, 'AGY 5h 72% · 주41% | Codex 주간 10%');
+  assert.equal(snap.notification.progressCurrent, 10);
+  assert.equal(snap.notification.statusLevel, 'critical');
 });
