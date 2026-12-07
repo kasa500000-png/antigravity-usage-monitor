@@ -8,6 +8,27 @@ Monitor your real **5-hour remaining quota** and **weekly remaining quota** from
 
 ---
 
+## Preview / 미리보기 (v1.2.0)
+
+<p align="center">
+  <img src="./mobile/store-assets/feature-graphic-1024x500.png" alt="Antigravity Usage Monitor v1.2.0 Banner" width="760" />
+</p>
+
+<table>
+  <tr>
+    <td align="center">
+      <img src="./mobile/store-assets/screenshot-1-dashboard.png" alt="5시간 · 주간 남은 잔량 대시보드" width="300" /><br />
+      <sub><b>5시간 · 주간 분리 대시보드</b></sub>
+    </td>
+    <td align="center">
+      <img src="./mobile/store-assets/screenshot-2-notification.png" alt="Android 상단 분리 막대바 & 연동 설정" width="300" /><br />
+      <sub><b>Android 상단 분리 막대바 &amp; 연동 설정</b></sub>
+    </td>
+  </tr>
+</table>
+
+---
+
 ## Architecture / 동작 구조
 
 ```text
