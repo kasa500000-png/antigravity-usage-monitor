@@ -159,6 +159,7 @@ ${marker}
 -keep class io.invertase.notifee.** { *; }
 -keep class com.google.android.gms.** { *; }
 -keep class com.reactnativegooglesignin.** { *; }
+-keep class **.UsageNotification** { *; }
 `;
         fs.writeFileSync(proguardPath, `${existing.trimEnd()}\n${addition}`, 'utf8');
       }

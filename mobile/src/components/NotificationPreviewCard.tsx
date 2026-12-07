@@ -36,7 +36,7 @@ export function NotificationPreviewCard({
           <Text style={styles.subtitle}>
             {Platform.OS === 'ios'
               ? 'iOS Live Activity 및 임계치 알림 팝업'
-              : 'Android 상단 고정 알림바 + 진행률 게이지'}
+              : 'Android 상단 5시간·주간 분리 막대 알림바'}
           </Text>
         </View>
         <Switch
@@ -50,25 +50,70 @@ export function NotificationPreviewCard({
       <View style={styles.previewBox}>
         <View style={styles.previewHeader}>
           <Text style={styles.previewApp}>Antigravity Usage Monitor</Text>
-          <Text style={styles.previewTag}>{ongoingBarEnabled ? '고정 표시 중' : '일시 중지'}</Text>
+          <Text style={styles.previewTag}>{ongoingBarEnabled ? '상단 고정 중' : '일시 중지'}</Text>
         </View>
-        <Text style={styles.previewTitle}>
-          {formatted ? formatted.title : 'Antigravity 데이터 대기 중...'}
-        </Text>
-        <Text style={styles.previewBody}>
-          {formatted ? formatted.body : 'Mac 브릿지에 연결하면 상단 알림창에 실시간 사용량이 표시됩니다.'}
-        </Text>
-        <View style={styles.previewBarTrack}>
-          <View
-            style={[
-              styles.previewBarFill,
-              {
-                width: `${formatted?.progressCurrent ?? 0}%`,
-                backgroundColor: formatted?.accentColor ?? '#22C55E',
-              },
-            ]}
-          />
-        </View>
+
+        {formatted ? (
+          <View style={styles.dualBarsWrap}>
+            <View style={styles.barGroup}>
+              <View style={styles.barLabelRow}>
+                <Text style={styles.barName}>5시간 남은 잔량</Text>
+                <View style={styles.barRight}>
+                  <Text style={[styles.barPct, { color: formatted.fiveHourAccentColor }]}>
+                    {formatted.fiveHourRemaining}%
+                  </Text>
+                  <Text style={styles.barReset}>리셋 {formatted.fiveHourResetText}</Text>
+                </View>
+              </View>
+              <View style={styles.previewBarTrack}>
+                <View
+                  style={[
+                    styles.previewBarFill,
+                    {
+                      width: `${formatted.fiveHourRemaining}%`,
+                      backgroundColor: formatted.fiveHourAccentColor,
+                    },
+                  ]}
+                />
+              </View>
+            </View>
+
+            <View style={styles.barGroup}>
+              <View style={styles.barLabelRow}>
+                <Text style={styles.barName}>일주일 남은 잔량</Text>
+                <View style={styles.barRight}>
+                  <Text style={[styles.barPct, { color: formatted.weeklyAccentColor }]}>
+                    {formatted.weeklyRemaining}%
+                  </Text>
+                  <Text style={styles.barReset}>리셋 {formatted.weeklyResetText}</Text>
+                </View>
+              </View>
+              <View style={styles.previewBarTrack}>
+                <View
+                  style={[
+                    styles.previewBarFill,
+                    {
+                      width: `${formatted.weeklyRemaining}%`,
+                      backgroundColor: formatted.weeklyAccentColor,
+                    },
+                  ]}
+                />
+              </View>
+            </View>
+
+            <Text style={styles.previewFooter}>
+              {formatted.activeModel} · {formatted.sourceLabel}
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.emptyPreview}>
+            <Text style={styles.previewTitle}>Antigravity 데이터 대기 중...</Text>
+            <Text style={styles.previewBody}>
+              Mac 브릿지 또는 Google 계정에 연결하면 5시간·주간 막대 바가 상단 알림창에 표시됩니다.
+            </Text>
+          </View>
+        )}
+
         <View style={styles.previewActions}>
           <Text style={styles.previewActionText}>새로고침</Text>
           <Text style={styles.previewActionText}>끄기</Text>
@@ -91,7 +136,7 @@ export function NotificationPreviewCard({
 
       {!nativeNotificationAvailable ? (
         <Text style={styles.hintText}>
-          현재 Expo Go/웹 환경에서는 상단 고정 네이티브 알림이 비활성화됩니다. APK 또는 Dev Build(EAS/Prebuild)로 설치하면 상단 알림바가 실제로 고정됩니다.
+          현재 Expo Go/웹 환경에서는 상단 고정 네이티브 알림이 비활성화됩니다. APK/AAB로 설치하면 상단 알림바가 실제로 고정됩니다.
         </Text>
       ) : null}
 
@@ -114,7 +159,7 @@ export function NotificationPreviewCard({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#131A26',
+    backgroundColor: '#121926',
     borderColor: '#232D40',
     borderWidth: 1,
     borderRadius: 16,
@@ -141,16 +186,17 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   previewBox: {
-    backgroundColor: '#0B1018',
-    borderColor: '#2D3A52',
+    backgroundColor: '#0A0F18',
+    borderColor: '#29354B',
     borderWidth: 1,
-    borderRadius: 12,
-    padding: 12,
-    gap: 6,
+    borderRadius: 13,
+    padding: 13,
+    gap: 9,
   },
   previewHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
   },
   previewApp: {
     color: '#94A3B8',
@@ -160,7 +206,54 @@ const styles = StyleSheet.create({
   previewTag: {
     color: '#60A5FA',
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '700',
+  },
+  dualBarsWrap: {
+    gap: 9,
+  },
+  barGroup: {
+    gap: 4,
+  },
+  barLabelRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
+  },
+  barName: {
+    color: '#E2E8F0',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  barRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  barPct: {
+    fontSize: 12.5,
+    fontWeight: '800',
+  },
+  barReset: {
+    color: '#94A3B8',
+    fontSize: 11,
+  },
+  previewBarTrack: {
+    height: 7,
+    borderRadius: 999,
+    backgroundColor: '#1E293B',
+    overflow: 'hidden',
+  },
+  previewBarFill: {
+    height: '100%',
+    borderRadius: 999,
+  },
+  previewFooter: {
+    color: '#94A3B8',
+    fontSize: 11,
+  },
+  emptyPreview: {
+    gap: 4,
   },
   previewTitle: {
     color: '#F8FAFC',
@@ -171,26 +264,15 @@ const styles = StyleSheet.create({
     color: '#CBD5E1',
     fontSize: 12,
   },
-  previewBarTrack: {
-    height: 7,
-    borderRadius: 999,
-    backgroundColor: '#1E293B',
-    overflow: 'hidden',
-    marginTop: 2,
-  },
-  previewBarFill: {
-    height: '100%',
-    borderRadius: 999,
-  },
   previewActions: {
     flexDirection: 'row',
     gap: 16,
-    marginTop: 4,
+    marginTop: 2,
   },
   previewActionText: {
     color: '#60A5FA',
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   hintText: {
     color: '#FBBF24',

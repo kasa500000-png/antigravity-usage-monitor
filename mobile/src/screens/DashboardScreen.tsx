@@ -88,8 +88,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
+    width: '100%',
+    maxWidth: 680,
+    alignSelf: 'center',
     padding: 16,
-    gap: 14,
+    gap: 12,
     paddingBottom: 32,
   },
   card: {

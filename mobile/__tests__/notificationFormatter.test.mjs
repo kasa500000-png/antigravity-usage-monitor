@@ -98,6 +98,10 @@ test('formatOngoingNotification formats progress, title, and status accent color
   const okResult = formatter.formatOngoingNotification(makeSnapshot());
   assert.equal(okResult.progressCurrent, 74);
   assert.equal(okResult.accentColor, '#22C55E');
+  assert.equal(okResult.fiveHourRemaining, 74);
+  assert.equal(okResult.weeklyRemaining, 90);
+  assert.equal(okResult.fiveHourAccentColor, '#22C55E');
+  assert.equal(okResult.weeklyAccentColor, '#22C55E');
 
   const critResult = formatter.formatOngoingNotification(
     makeSnapshot({
@@ -125,6 +129,8 @@ test('formatOngoingNotification formats progress, title, and status accent color
   );
   assert.equal(critResult.title, '5시간 남음 8% · 주간 남음 90%');
   assert.equal(critResult.accentColor, '#EF4444');
+  assert.equal(critResult.fiveHourAccentColor, '#EF4444');
+  assert.equal(critResult.weeklyAccentColor, '#22C55E');
 });
 
 test('evaluateThresholdAlerts fires once per threshold crossing and fires reset recovery', () => {

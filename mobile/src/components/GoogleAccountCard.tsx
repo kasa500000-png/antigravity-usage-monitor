@@ -19,6 +19,31 @@ export function GoogleAccountCard({
   onSignIn,
   onSignOut,
 }: Props) {
+  if (session) {
+    return (
+      <View style={styles.compactCard}>
+        <View style={styles.compactLeft}>
+          <View style={styles.liveDot} />
+          <View style={styles.accountInfo}>
+            <Text style={styles.emailText} numberOfLines={1}>
+              {session.email || session.displayName || session.uid}
+            </Text>
+            <Text style={styles.metaText} numberOfLines={1}>
+              {connectionMode === 'cloud'
+                ? syncedHostName
+                  ? `클라우드 동기화 · ${syncedHostName}`
+                  : '클라우드 동기화 활성 (데이터 대기 중)'
+                : '로컬 Mac 브릿지 모드 사용 중'}
+            </Text>
+          </View>
+        </View>
+        <Pressable style={styles.signOutBtn} onPress={onSignOut}>
+          <Text style={styles.signOutText}>로그아웃</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.card}>
       <View style={styles.headerRow}>
@@ -30,44 +55,52 @@ export function GoogleAccountCard({
               : '현재 로컬 Mac 브릿지 모드 사용 중'}
           </Text>
         </View>
-        <View style={[styles.pill, session ? styles.pillConnected : styles.pillIdle]}>
-          <Text style={[styles.pillText, session ? styles.pillTextConnected : styles.pillTextIdle]}>
-            {session ? '연동됨' : '미연결'}
-          </Text>
+        <View style={[styles.pill, styles.pillIdle]}>
+          <Text style={[styles.pillText, styles.pillTextIdle]}>미연결</Text>
         </View>
       </View>
 
-      {session ? (
-        <View style={styles.accountBox}>
-          <View style={styles.accountInfo}>
-            <Text style={styles.emailText}>{session.email || session.displayName || session.uid}</Text>
-            <Text style={styles.metaText}>
-              {syncedHostName ? `동기화 PC: ${syncedHostName}` : 'Mac 브릿지(localhost:47821/cloud-login) 데이터 대기'}
-            </Text>
-          </View>
-          <Pressable style={styles.signOutBtn} onPress={onSignOut}>
-            <Text style={styles.signOutText}>로그아웃</Text>
-          </Pressable>
-        </View>
-      ) : (
-        <View style={styles.signInWrap}>
-          <Text style={styles.helperText}>
-            Google 계정으로 로그인하면 Mac과 동일한 계정 기준으로 사용량과 상단 알림바가 자동 동기화됩니다.
+      <View style={styles.signInWrap}>
+        <Text style={styles.helperText}>
+          Google 계정으로 로그인하면 Mac과 동일한 계정 기준으로 5시간·주간 잔량과 상단 알림바가 자동 동기화됩니다.
+        </Text>
+        <Pressable style={styles.googleBtn} onPress={onSignIn} disabled={signingIn}>
+          <Text style={styles.googleBtnText}>
+            {signingIn ? 'Google 로그인 중...' : 'Google 계정으로 로그인'}
           </Text>
-          <Pressable style={styles.googleBtn} onPress={onSignIn} disabled={signingIn}>
-            <Text style={styles.googleBtnText}>
-              {signingIn ? 'Google 로그인 중...' : 'Google 계정으로 로그인'}
-            </Text>
-          </Pressable>
-        </View>
-      )}
+        </Pressable>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  compactCard: {
+    backgroundColor: '#0E1726',
+    borderColor: '#1E3A2F',
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  compactLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+  },
+  liveDot: {
+    width: 9,
+    height: 9,
+    borderRadius: 4.5,
+    backgroundColor: '#22C55E',
+  },
   card: {
-    backgroundColor: '#131A26',
+    backgroundColor: '#121926',
     borderColor: '#232D40',
     borderWidth: 1,
     borderRadius: 16,
@@ -99,10 +132,6 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderWidth: 1,
   },
-  pillConnected: {
-    backgroundColor: '#052E16',
-    borderColor: '#166534',
-  },
   pillIdle: {
     backgroundColor: '#1E293B',
     borderColor: '#334155',
@@ -111,43 +140,29 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
   },
-  pillTextConnected: {
-    color: '#4ADE80',
-  },
   pillTextIdle: {
     color: '#94A3B8',
   },
-  accountBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-    backgroundColor: '#0F1520',
-    borderColor: '#232D40',
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 12,
-  },
   accountInfo: {
     flex: 1,
-    gap: 3,
+    gap: 2,
   },
   emailText: {
     color: '#F8FAFC',
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: '700',
   },
   metaText: {
-    color: '#94A3B8',
-    fontSize: 12,
+    color: '#86EFAC',
+    fontSize: 11.5,
   },
   signOutBtn: {
     backgroundColor: '#1E293B',
     borderColor: '#334155',
     borderWidth: 1,
     borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
   },
   signOutText: {
     color: '#E2E8F0',

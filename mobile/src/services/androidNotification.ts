@@ -1,6 +1,29 @@
-import { Platform } from 'react-native';
+import { DeviceEventEmitter, NativeModules, Platform } from 'react-native';
 import type { UsageSnapshot } from '../types/usage';
 import { formatOngoingNotification } from '../utils/notificationFormatter';
+
+interface DualUsageNativeModule {
+  showDualUsageNotification: (
+    fiveHourRemain: number,
+    fiveHourReset: string,
+    weeklyRemain: number,
+    weeklyReset: string,
+    activeModel: string,
+    sourceLabel: string
+  ) => Promise<boolean>;
+  cancelDualUsageNotification: () => Promise<boolean>;
+}
+
+function getDualUsageNativeModule(): DualUsageNativeModule | null {
+  if (Platform.OS !== 'android') {
+    return null;
+  }
+  const mod = (NativeModules as { UsageNotificationModule?: DualUsageNativeModule })?.UsageNotificationModule;
+  if (mod && typeof mod.showDualUsageNotification === 'function') {
+    return mod;
+  }
+  return null;
+}
 
 export const ONGOING_CHANNEL_ID = 'antigravity-usage-ongoing-v2';
 export const ALERTS_CHANNEL_ID = 'antigravity-usage-alerts';
@@ -34,7 +57,7 @@ function getNotifee(): NotifeeModule | null {
 }
 
 export function isNativeNotifeeAvailable(): boolean {
-  return getNotifee() !== null;
+  return getDualUsageNativeModule() !== null || getNotifee() !== null;
 }
 
 export async function ensureNotificationChannels(): Promise<void> {
@@ -90,9 +113,22 @@ export function registerNotificationHandlers(options: {
   onRefreshRequested: () => Promise<void>;
   intervalSec?: number;
 }): () => void {
+  const nativeActionSub =
+    Platform.OS === 'android'
+      ? DeviceEventEmitter.addListener('UsageNotificationAction', (payload?: { action?: string }) => {
+          if (payload?.action === 'stop') {
+            void options.onStopRequested();
+          } else if (payload?.action === 'refresh') {
+            void options.onRefreshRequested();
+          }
+        })
+      : null;
+
   const mod = getNotifee();
   if (!mod) {
-    return () => {};
+    return () => {
+      nativeActionSub?.remove();
+    };
   }
   const { default: notifee, EventType } = mod;
 
@@ -116,20 +152,45 @@ export function registerNotificationHandlers(options: {
     }
   });
 
-  return unsubscribeForeground;
+  return () => {
+    nativeActionSub?.remove();
+    unsubscribeForeground();
+  };
 }
 
 export async function showOrUpdateOngoingNotification(
   snapshot: UsageSnapshot,
   _useForegroundService = false
 ): Promise<boolean> {
+  const formatted = formatOngoingNotification(snapshot);
+  const nativeDual = getDualUsageNativeModule();
+  if (nativeDual) {
+    const mod = getNotifee();
+    if (mod) {
+      try {
+        await mod.default.cancelDisplayedNotification(ONGOING_NOTIFICATION_ID);
+        await mod.default.cancelNotification(ONGOING_NOTIFICATION_ID);
+      } catch {
+        // ignore cleanup of legacy ongoing bar
+      }
+    }
+    await nativeDual.showDualUsageNotification(
+      formatted.fiveHourRemaining,
+      formatted.fiveHourResetText,
+      formatted.weeklyRemaining,
+      formatted.weeklyResetText,
+      formatted.activeModel,
+      formatted.sourceLabel
+    );
+    return true;
+  }
+
   const mod = getNotifee();
   if (!mod) {
     return false;
   }
 
   await ensureNotificationChannels();
-  const formatted = formatOngoingNotification(snapshot);
   const { default: notifee, AndroidImportance } = mod;
 
   if (Platform.OS === 'android') {
@@ -185,6 +246,14 @@ export async function stopOngoingNotification(): Promise<void> {
   if (foregroundLoopTimer) {
     clearInterval(foregroundLoopTimer);
     foregroundLoopTimer = null;
+  }
+  const nativeDual = getDualUsageNativeModule();
+  if (nativeDual) {
+    try {
+      await nativeDual.cancelDualUsageNotification();
+    } catch {
+      // ignore
+    }
   }
   const mod = getNotifee();
   if (!mod) {

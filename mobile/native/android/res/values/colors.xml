@@ -1,0 +1,8 @@
+<resources>
+  <color name="splashscreen_background">#0B0F17</color>
+  <color name="iconBackground">#080D18</color>
+  <color name="colorPrimary">#2563EB</color>
+  <color name="notif_text_primary">#0F172A</color>
+  <color name="notif_text_secondary">#475569</color>
+  <color name="notif_track_bg">#CBD5E1</color>
+</resources>

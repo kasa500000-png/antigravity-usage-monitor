@@ -8,6 +8,24 @@ export interface FormattedOngoingNotification {
   progressCurrent: number;
   accentColor: string;
   statusLevel: StatusLevel;
+  fiveHourRemaining: number;
+  fiveHourResetText: string;
+  fiveHourAccentColor: string;
+  weeklyRemaining: number;
+  weeklyResetText: string;
+  weeklyAccentColor: string;
+  activeModel: string;
+  sourceLabel: string;
+}
+
+function getLevelForRemaining(remaining: number): StatusLevel {
+  if (remaining <= 10) {
+    return 'critical';
+  }
+  if (remaining <= 20) {
+    return 'warning';
+  }
+  return 'ok';
 }
 
 export interface AlertTrackerState {
@@ -39,20 +57,28 @@ export function getAccentColor(statusLevel: StatusLevel): string {
 
 export function formatOngoingNotification(snapshot: UsageSnapshot): FormattedOngoingNotification {
   const remainRounded = Math.max(0, Math.min(100, Math.round(snapshot.remainingPercent)));
-  const fiveHourRemain = Math.max(
+  const cli5h = snapshot.cliQuota?.buckets?.find((b) => /(^|[-_])5h($|[-_])/i.test(b.bucketId));
+  const cliWeekly = snapshot.cliQuota?.buckets?.find((b) => /weekly|7d/i.test(b.bucketId));
+
+  const fiveHourRemaining = Math.max(
     0,
-    Math.min(100, Math.round(snapshot.fiveHour?.remainingPercent ?? snapshot.remainingPercent))
+    Math.min(100, Math.round(snapshot.fiveHour?.remainingPercent ?? cli5h?.remainingPercent ?? snapshot.remainingPercent))
   );
-  const weeklyRemain = Math.max(
+  const weeklyRemaining = Math.max(
     0,
-    Math.min(100, Math.round(snapshot.weekly?.remainingPercent ?? snapshot.remainingPercent))
+    Math.min(100, Math.round(snapshot.weekly?.remainingPercent ?? cliWeekly?.remainingPercent ?? snapshot.remainingPercent))
   );
 
-  const title = snapshot.notification?.title || `5시간 남음 ${fiveHourRemain}% · 주간 남음 ${weeklyRemain}%`;
-  const subtitle = `${snapshot.sourceLabel} · ${String(snapshot.planTier || 'pro').toUpperCase()}`;
+  const fiveHourResetText = snapshot.fiveHour?.resetText || snapshot.resetText || '-';
+  const weeklyResetText = snapshot.weekly?.resetText || '-';
+  const activeModel = snapshot.activeModel || 'Gemini';
+  const sourceLabel = snapshot.sourceLabel || 'CLI 공식 쿼터';
+
+  const title = snapshot.notification?.title || `5시간 남음 ${fiveHourRemaining}% · 주간 남음 ${weeklyRemaining}%`;
+  const subtitle = `${sourceLabel} · ${String(snapshot.planTier || 'pro').toUpperCase()}`;
   const body =
     snapshot.notification?.body ||
-    `5h 리셋 ${snapshot.fiveHour?.resetText || snapshot.resetText} · 주간 리셋 ${snapshot.weekly?.resetText || '-'} · ${snapshot.activeModel}`;
+    `5h 리셋 ${fiveHourResetText} · 주간 리셋 ${weeklyResetText} · ${activeModel}`;
 
   return {
     title,
@@ -62,6 +88,14 @@ export function formatOngoingNotification(snapshot: UsageSnapshot): FormattedOng
     progressCurrent: snapshot.notification?.progressCurrent ?? remainRounded,
     accentColor: getAccentColor(snapshot.statusLevel),
     statusLevel: snapshot.statusLevel,
+    fiveHourRemaining,
+    fiveHourResetText,
+    fiveHourAccentColor: getAccentColor(getLevelForRemaining(fiveHourRemaining)),
+    weeklyRemaining,
+    weeklyResetText,
+    weeklyAccentColor: getAccentColor(getLevelForRemaining(weeklyRemaining)),
+    activeModel,
+    sourceLabel,
   };
 }
 
